@@ -39,6 +39,20 @@ export function finishChatFindTarget(target: NativeChatFindTarget): void {
   }
 }
 
+// A reader returning to the live tail supersedes only this chat's pending sidebar jump.
+export function cancelChatFindTarget(sessionId: string | null): void {
+  if (!sessionId) {
+    return
+  }
+  const target = usePendingChatFind.getState().target
+  if (target?.sessionId === sessionId) {
+    takeChatFindTarget(target)
+  }
+  if (landing?.target.sessionId === sessionId) {
+    landing.cancel()
+  }
+}
+
 export function failedChatFindTarget(): void {
   toast.error(translate('sessionSearch.messages.error', 'Could not load matching messages.'))
 }

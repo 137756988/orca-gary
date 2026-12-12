@@ -1,6 +1,7 @@
 // One navigation at a time — a rail pick or a diff reveal — pinned until it lands; rail picks and a subagent view's history page through one cancellable history loop.
 
 import { useCallback, useEffect } from 'react'
+import { cancelChatFindTarget } from '@/lib/agent-session/open/native-chat-find-target'
 import { latestAgentSessionContextClearSequence } from '../../../../../../shared/agent-session/conversation-context/agent-session-context-clear'
 import type { AgentJournalRenderItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { StructuredAgentSubagentRoster } from '../../../../../../shared/agent-session/view/structured-agent-session-subagent-roster'
@@ -90,7 +91,11 @@ export function useNativeChatNavigation({
   scrollToBottom: () => void
 }) {
   const { issue, cancelRailJump, nextRequestId } = request
-  const { sessionId, returnToLive, readPhase } = session
+  const { sessionId, returnToLive: leaveHistory, readPhase } = session
+  const returnToLive = useCallback(() => {
+    cancelChatFindTarget(sessionId)
+    leaveHistory?.()
+  }, [leaveHistory, sessionId])
   const requestRailJump = useCallback(
     (item: Pick<NativeChatRailItem, 'id'>) => {
       issue({ kind: 'rail', messageId: item.id, requestId: nextRequestId() })
@@ -169,7 +174,7 @@ export function useNativeChatNavigation({
       beginNavigation()
       readerLeavesEnd()
       if (item.slotIndex === null) {
-        returnToLive?.()
+        returnToLive()
         startHistoryJump({ kind: 'rail', id: item.id })
         return
       }
@@ -241,7 +246,7 @@ export function useNativeChatNavigation({
     [beginNavigation, readerLeavesEnd, startHistoryJump]
   )
   const jumpToLatest = useCallback(() => {
-    returnToLive?.()
+    returnToLive()
     beginNavigation()
     scrollToBottom()
   }, [beginNavigation, returnToLive, scrollToBottom])
@@ -270,7 +275,7 @@ export function useNativeChatNavigation({
     revealDiff,
     revealItem,
     jumpToLatest,
-    returnToLive,
+    returnToLive: leaveHistory && returnToLive,
     pendingRailId: historyJump.pending?.kind === 'rail' ? historyJump.pending.id : null
   }
 }
