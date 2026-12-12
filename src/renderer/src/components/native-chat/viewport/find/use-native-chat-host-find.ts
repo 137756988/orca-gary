@@ -24,6 +24,7 @@ import {
   mergeNativeChatFindMatches,
   nativeChatFindDrawnRange,
   nativeChatFindHostIndexAt,
+  nativeChatFindPlaceOf,
   nativeChatFindSettledKey,
   type NativeChatHostFind
 } from './native-chat-host-find'
@@ -100,6 +101,13 @@ export function useNativeChatHostFind({
     foldSearchVariants: host?.foldSearchVariants,
     onSearched
   })
+  const current = active && answer?.request === request ? answer : null
+  const result = current?.result
+  const incomplete = current !== null && result === null
+  const merge = useMemo(
+    () => (result ? mergeNativeChatFindMatches(drawnMatches, result, result.range, itemOf) : null),
+    [drawnMatches, result, itemOf]
+  )
   const target = host?.target
   const { landRef, dropLanding, observeMatches, hasDrawnMatch } = useNativeChatFindLanding({
     host,
@@ -108,8 +116,13 @@ export function useNativeChatHostFind({
     rootRef,
     revealRow,
     itemOf,
-    onResolved: (index) => {
-      setHostActive(null)
+    onResolved: (index, hostIndex) => {
+      // After a window swap the drawn row has no position until the next count arrives.
+      setHostActive(
+        index !== null && current && result && merge && hostIndex < result.totalMatches
+          ? { answer: current, place: nativeChatFindPlaceOf(merge, hostIndex) }
+          : null
+      )
       if (index !== null) {
         drawn.select(index)
       }
@@ -174,13 +187,6 @@ export function useNativeChatHostFind({
     }
   }, [active, fail, search, request, query, range, settled, target, landRef, hasDrawnMatch])
 
-  const current = active && answer?.request === request ? answer : null
-  const result = current?.result
-  const incomplete = current !== null && result === null
-  const merge = useMemo(
-    () => (result ? mergeNativeChatFindMatches(drawnMatches, result, result.range, itemOf) : null),
-    [drawnMatches, result, itemOf]
-  )
   const pendingPlace = hostActive?.answer === current ? hostActive.place : -1
   const drawnPlace =
     merge && drawn.activeIndex >= 0 ? (merge.positions[drawn.activeIndex] ?? -1) : -1
