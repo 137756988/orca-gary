@@ -102,7 +102,7 @@ export function mergeNativeChatFindMatches(
   matches: readonly Range[],
   result: NativeChatFindResult,
   range: { from: number; to: number } | undefined,
-  itemOf: ReadonlyMap<string, AgentJournalRenderItem>
+  itemOf: (itemId: string) => AgentJournalRenderItem | undefined
 ): NativeChatFindMerge {
   const covered = new Map(result.covered.map((entry) => [entry.itemId, entry]))
   const merge: NativeChatFindMerge = { total: 0, positions: [], extrasAt: [] }
@@ -111,9 +111,14 @@ export function mergeNativeChatFindMatches(
   const settledOf = new Map<string, boolean>()
   let hostBefore = result.before
   for (const match of matches) {
+    // Detached text collapses its Range before the next frame searches the new page.
+    if (match.collapsed) {
+      merge.positions.push(-1)
+      continue
+    }
     const itemId = nativeChatFindEntryOf(match)
     const entry = itemId === null ? undefined : covered.get(itemId)
-    const item = itemId === null ? undefined : itemOf.get(itemId)
+    const item = itemId === null ? undefined : itemOf(itemId)
     let settled = false
     if (item !== undefined && itemId !== null) {
       const cached = settledOf.get(itemId)
