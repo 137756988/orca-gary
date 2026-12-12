@@ -17,6 +17,16 @@ Session History can also search indexed transcripts from other connected compute
 
 For scripts and terminal workflows, use [`orca search`](/docs/cli/reference#session-search) to query the same index without opening the panel.
 
+## Find a message
+
+Enable **Search inside sessions** for this computer, search for a word or a phrase, then expand a matching session. For example, a search for `连接池` can match text inside `检查连接池配置`. Use `repo:` and `path:` to narrow the list. A title-only match has no message details.
+
+- **Local Chat sessions** show matching messages with the sender, time and highlighted text. Select a term for a multi-word search or quote a phrase to keep it together. Use **Previous match** or **Next match** for repeated text within one message. **Open in chat** opens the conversation at the selected occurrence. Expanding a result does not send a prompt.
+- **Local CLI transcripts** show matching excerpts in transcript order. The message number counts indexed user and assistant messages from one. Chunks from a long message share a number. Tools, separate reasoning blocks and skipped records do not count. A phrase split across index chunks can be missed.
+- **Show more messages** loads the next page. If the source changes while you are paging, refresh the results. Paired computers keep their existing summary and resume controls.
+
+The first search after the index format changes may need to wait for the local cache to rebuild. The original conversations stay in place.
+
 ## Scope
 
 The scope toggle at the top of the panel decides which sessions appear:

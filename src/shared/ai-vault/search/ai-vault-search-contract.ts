@@ -21,6 +21,14 @@ function sinceAsStoredInstant(since: string): string {
 export const AiVaultSearchFiltersSchema = lazyZodSchema(() =>
   z.object({
     agents: z.array(z.enum(AI_VAULT_AGENTS)).optional(),
+    /** Only the local desktop expands an indexed CLI source into individual message excerpts. */
+    messagesFor: z
+      .object({
+        agent: z.enum(AI_VAULT_AGENTS),
+        sessionId: z.string().min(1).max(512),
+        filePath: z.string().min(1).max(4096)
+      })
+      .optional(),
     scopePaths: z.array(z.string().min(1).max(4096)).max(AI_VAULT_SCOPE_PATHS_MAX_COUNT).optional(),
     since: z.string().datetime({ offset: true }).transform(sinceAsStoredInstant).optional(),
     sort: z.enum(AI_VAULT_SEARCH_SORTS).optional()
@@ -70,6 +78,7 @@ export const AiVaultSearchSourceSchema = lazyZodSchema(() =>
 export const AiVaultSearchEvidenceSchema = lazyZodSchema(() =>
   z.object({
     snippet: z.string(),
+    messageNumber: z.number().int().positive().optional(),
     role: z.enum(['user', 'assistant', 'tool', 'system', 'unknown']),
     timestamp: z.string().nullable()
   })

@@ -16,6 +16,7 @@ export type SessionSearchSort = 'relevance' | 'newest'
 
 export type SessionSearchFilters = {
   agents?: readonly AiVaultAgent[]
+  messagesFor?: { agent: AiVaultAgent; sessionId: string; filePath: string }
   /** Only sessions whose cwd is that path or inside it. */
   scopePaths?: readonly string[]
   /** ISO timestamp; only sessions updated at or after it. */
@@ -51,6 +52,7 @@ export type SessionSearchSourcePresence = 'present' | 'unverifiable'
 
 export type SessionSearchEvidence = {
   role: TranscriptMessageRole
+  messageNumber?: number
   timestamp: string | null
   /** FTS5 snippet with the matched terms wrapped in `[[` `]]`. */
   snippet: string

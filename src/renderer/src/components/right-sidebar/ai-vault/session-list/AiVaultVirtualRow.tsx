@@ -76,6 +76,7 @@ type AiVaultVirtualRowProps = {
   onRevealArtifacts: (session: AiVaultSession) => void
   onRequestDelete: (session: AiVaultSession) => void
   searchHit?: AiVaultSearchHit
+  messageQuery?: string
   sourceHostLabel?: string
   /** Set only where rows are keyboard-selectable. */
   selected?: boolean
@@ -126,6 +127,7 @@ export const AiVaultVirtualRow = memo(function AiVaultVirtualRow({
   onRevealArtifacts,
   onRequestDelete,
   searchHit,
+  messageQuery,
   sourceHostLabel,
   selected,
   onSelect,
@@ -227,6 +229,7 @@ export const AiVaultVirtualRow = memo(function AiVaultVirtualRow({
         <VaultSessionRow
           session={row.session}
           searchHit={searchHit}
+          messageQuery={messageQuery}
           sourceHostLabel={sourceHostLabel}
           liveState={getSessionLiveState(row.session)}
           resumeStartup={resumeStartup}

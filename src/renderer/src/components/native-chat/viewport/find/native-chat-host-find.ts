@@ -1,4 +1,5 @@
 import { createContext } from 'react'
+import type { NativeChatFindTarget } from '@/lib/agent-session/open/native-chat-find-target'
 import type { AgentJournalRenderItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { isRootAgentJournalItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-producer'
 import { isSettledBackgroundTaskState } from '../../../../../../shared/native-chat/input/task-lists/native-chat-background-task-row'
@@ -10,6 +11,8 @@ import type {
 
 /** A structured chat's whole stored history, searched on its host; absent where Find stays on screen. */
 export type NativeChatHostFind = {
+  target?: NativeChatFindTarget
+  epoch?: string | null
   search: (input: NativeChatFindInput, signal: AbortSignal) => Promise<NativeChatFindResult>
   /** Whether the host folds quote variants and ς; drawn highlights must fold as the host counts. */
   foldSearchVariants: boolean

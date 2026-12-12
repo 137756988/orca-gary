@@ -1,7 +1,6 @@
 import { ownRetainedString } from '../../../shared/text/own-retained-string'
 import { fileVersionStamp, type SessionFileCandidate } from '../../ai-vault/session-scanner-types'
 import type {
-  TranscriptMessage,
   TranscriptReadOutcome,
   TranscriptSessionIdentity
 } from '../../ai-vault/transcripts/session-transcript-consumers'
@@ -10,7 +9,10 @@ import {
   abandonRemoteSessionScanOnCancel
 } from '../../ai-vault/scan-lifecycle/ai-vault-scan-cancellation'
 import { EMPTY_CONTENT_HASH, foldContentHash } from '../storage/session-search-content-hash'
-import { searchMessageRows } from '../storage/session-search-message-rows'
+import {
+  searchMessageRows,
+  type SessionSearchMessageRow
+} from '../storage/session-search-message-chunks'
 import type { SessionSearchFileWrite } from '../storage/session-search-index-writer'
 import type {
   SearchWorkerCommand,
@@ -46,7 +48,7 @@ export class SessionSearchWorkerStore extends SessionSearchWorkerStoreBase {
     let ended = false
     let cancelled = false
     let failed = false
-    let rows: TranscriptMessage[] = []
+    let rows: SessionSearchMessageRow[] = []
     let size = 0
     let hash =
       mode === 'append'

@@ -27285,6 +27285,26 @@
     "lowCommitAdvice": "通过关闭未使用的应用程序或 Orca 工作区来释放内存，或增加 Windows 页面文件大小，然后单击“重新加载”"
   },
   "sessionSearch": {
+    "messages": {
+      "title": "匹配的消息",
+      "loading": "正在搜索消息…",
+      "empty": "此聊天中没有匹配的消息",
+      "unsupported": "此聊天暂不支持搜索消息",
+      "changed": "聊天内容已更改，请刷新匹配结果",
+      "error": "无法加载匹配的消息",
+      "retry": "重试",
+      "more": "显示更多消息",
+      "open": "在聊天中打开",
+      "occurrences": "匹配 {{count}} 次",
+      "previous": "上一个结果",
+      "next": "下一个结果",
+      "staleTarget": "此消息已更改，请重新搜索以定位该消息",
+      "indexed": "第 {{number}} 条已索引消息",
+      "showMatches": "显示匹配的消息",
+      "indexedTitle": "匹配的片段",
+      "moreExcerpts": "可能还有更多匹配结果，请缩小搜索范围",
+      "chooseTerm": "在此聊天中查找"
+    },
     "panel": {
       "loadMore": "加载更多匹配项",
       "indexedHistory": "已索引的历史记录 · 最佳匹配",

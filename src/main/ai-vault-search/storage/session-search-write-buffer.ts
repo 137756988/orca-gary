@@ -1,6 +1,26 @@
 import SyncDatabase from '../../sqlite/sync-database'
-import type { TranscriptMessage } from '../../ai-vault/transcripts/session-transcript-consumers'
+import type { SqliteRow } from '../../sqlite/sqlite-statement'
+import type { SessionSearchMessageRow } from './session-search-message-chunks'
 import { ownRetainedString } from '../../../shared/text/own-retained-string'
+
+function readSpilledMessage(row: SqliteRow): SessionSearchMessageRow {
+  if (
+    (row.role !== 'user' && row.role !== 'assistant') ||
+    typeof row.text !== 'string' ||
+    (row.ts !== null && typeof row.ts !== 'string') ||
+    (row.text_truncated !== 0 && row.text_truncated !== 1) ||
+    (row.starts_message !== 0 && row.starts_message !== 1)
+  ) {
+    throw new Error('Invalid staged transcript message')
+  }
+  return {
+    role: row.role,
+    text: row.text,
+    timestamp: row.ts,
+    startsMessage: row.starts_message === 1,
+    ...(row.text_truncated === 1 ? { textTruncated: true as const } : {})
+  }
+}
 
 /** Shared by all handles; a capped row can overshoot the resident budget by at most 16,256 bytes. */
 export class SessionSearchStagingBudget {
@@ -18,7 +38,7 @@ export class SessionSearchStagingBudget {
 
 /** Anonymous reads stay private until commit; large reads spill to a disposable SQLite file. */
 export class SessionSearchWriteBuffer {
-  private readonly pending: TranscriptMessage[] = []
+  private readonly pending: SessionSearchMessageRow[] = []
   private pendingStart = 0
   private characters = 0
   private spilledCharacters = 0
@@ -54,7 +74,7 @@ export class SessionSearchWriteBuffer {
     return this.spilled === null && this.pendingStart >= this.pending.length
   }
 
-  add(message: TranscriptMessage): void {
+  add(message: SessionSearchMessageRow): void {
     message.text = ownRetainedString(message.text)
     this.pending.push(message)
     this.characters += message.text.length
@@ -73,17 +93,23 @@ export class SessionSearchWriteBuffer {
       // Why: per-handle native page caches must not grow with staged transcript size.
       this.spilled.exec(`PRAGMA temp_store = FILE; PRAGMA cache_size = -64;
         PRAGMA mmap_size = 0;
-        CREATE TABLE messages(role TEXT NOT NULL, text TEXT NOT NULL, ts TEXT, text_truncated INTEGER NOT NULL)`)
+        CREATE TABLE messages(role TEXT NOT NULL, text TEXT NOT NULL, ts TEXT, text_truncated INTEGER NOT NULL, starts_message INTEGER NOT NULL)`)
     }
     const db = this.spilled
     db.exec('BEGIN')
     try {
       const insert = db.prepare(
-        'INSERT INTO messages(role, text, ts, text_truncated) VALUES (?, ?, ?, ?)'
+        'INSERT INTO messages(role, text, ts, text_truncated, starts_message) VALUES (?, ?, ?, ?, ?)'
       )
       for (let i = this.pendingStart; i < this.pending.length; i++) {
         const row = this.pending[i]!
-        insert.run(row.role, row.text, row.timestamp, row.textTruncated ? 1 : 0)
+        insert.run(
+          row.role,
+          row.text,
+          row.timestamp,
+          row.textTruncated ? 1 : 0,
+          row.startsMessage ? 1 : 0
+        )
       }
       db.exec('COMMIT')
     } catch (error) {
@@ -98,14 +124,14 @@ export class SessionSearchWriteBuffer {
   }
 
   /** Drain at most maxChars of buffered or spilled rows so large anonymous commits stay bounded per tick. */
-  takeChunk(maxChars: number): TranscriptMessage[] {
+  takeChunk(maxChars: number): SessionSearchMessageRow[] {
     this.draining = true
-    const chunk: TranscriptMessage[] = []
+    const chunk: SessionSearchMessageRow[] = []
     let chars = 0
     while (this.spilled && (chunk.length === 0 || chars < maxChars)) {
       const rows = this.spilled
         .prepare(
-          'SELECT rowid, role, text, ts, text_truncated FROM messages WHERE rowid > ? ORDER BY rowid LIMIT 256'
+          'SELECT rowid, role, text, ts, text_truncated, starts_message FROM messages WHERE rowid > ? ORDER BY rowid LIMIT 256'
         )
         .all(this.spilledAfterRowId)
       if (rows.length === 0) {
@@ -115,23 +141,13 @@ export class SessionSearchWriteBuffer {
         break
       }
       for (const row of rows) {
-        if (
-          typeof row.rowid !== 'number' ||
-          (row.role !== 'user' && row.role !== 'assistant' && row.role !== 'tool') ||
-          typeof row.text !== 'string' ||
-          (row.ts !== null && typeof row.ts !== 'string') ||
-          (row.text_truncated !== 0 && row.text_truncated !== 1)
-        ) {
+        if (typeof row.rowid !== 'number') {
           throw new Error('Invalid staged transcript message')
         }
+        const message = readSpilledMessage(row)
         this.spilledAfterRowId = row.rowid
-        chunk.push({
-          role: row.role,
-          text: row.text,
-          timestamp: row.ts,
-          ...(row.text_truncated === 1 ? { textTruncated: true as const } : {})
-        })
-        chars += row.text.length
+        chunk.push(message)
+        chars += message.text.length
         if (chars >= maxChars) {
           return chunk
         }
@@ -154,25 +170,14 @@ export class SessionSearchWriteBuffer {
     return chunk
   }
 
-  *rows(): Generator<TranscriptMessage> {
+  *rows(): Generator<SessionSearchMessageRow> {
     if (this.spilled) {
       for (const row of this.spilled
-        .prepare('SELECT role, text, ts, text_truncated FROM messages ORDER BY rowid')
+        .prepare(
+          'SELECT role, text, ts, text_truncated, starts_message FROM messages ORDER BY rowid'
+        )
         .iterate()) {
-        if (
-          (row.role !== 'user' && row.role !== 'assistant' && row.role !== 'tool') ||
-          typeof row.text !== 'string' ||
-          (row.ts !== null && typeof row.ts !== 'string') ||
-          (row.text_truncated !== 0 && row.text_truncated !== 1)
-        ) {
-          throw new Error('Invalid staged transcript message')
-        }
-        yield {
-          role: row.role,
-          text: row.text,
-          timestamp: row.ts,
-          ...(row.text_truncated === 1 ? { textTruncated: true as const } : {})
-        }
+        yield readSpilledMessage(row)
       }
     }
     yield* this.pending

@@ -66,6 +66,9 @@ export function registerAiVaultSearchHandlers(
   // Async so a refused scope reaches the renderer as a rejection, like every other parse failure.
   ipc.handle('aiVault:searchSessions', async (_event, raw: unknown, rawScope?: unknown) => {
     const request = AiVaultSearchRequestSchema.parse(raw)
+    if (request.filters?.messagesFor && rawScope !== LOCAL_EXECUTION_HOST_ID) {
+      return { kind: 'unavailable', reason: 'scope-unknown' }
+    }
     // Only the desktop fans out: a runtime or CLI caller would make it two hops.
     if (scopeSchema.parse(rawScope) === ALL_EXECUTION_HOSTS_SCOPE) {
       return searchAllExecutionHosts(request, await allExecutionHostLegs())

@@ -27829,6 +27829,26 @@
     "launchFailedGenericDetail": "El sistema se negó a iniciarlo. Libera memoria o cierra otras apps, luego haz clic en Reintentar. Si sigue ocurriendo, reinstala Orca."
   },
   "sessionSearch": {
+    "messages": {
+      "title": "Mensajes coincidentes",
+      "loading": "Buscando mensajes…",
+      "empty": "No hay mensajes coincidentes en este chat.",
+      "unsupported": "La búsqueda de mensajes no está disponible en este chat.",
+      "changed": "Este chat ha cambiado. Actualiza los resultados.",
+      "error": "No se pudieron cargar los mensajes coincidentes.",
+      "retry": "Reintentar",
+      "more": "Mostrar más mensajes",
+      "open": "Abrir en el chat",
+      "occurrences": "{{count}} coincidencias",
+      "previous": "Coincidencia anterior",
+      "next": "Siguiente coincidencia",
+      "staleTarget": "Este mensaje ha cambiado. Vuelve a buscarlo para localizarlo.",
+      "indexed": "Mensaje indexado n.º {{number}}",
+      "showMatches": "Mostrar mensajes coincidentes",
+      "indexedTitle": "Fragmentos coincidentes",
+      "moreExcerpts": "Puede haber más coincidencias. Acota la búsqueda.",
+      "chooseTerm": "Buscar en este chat"
+    },
     "panel": {
       "retry": "Probar de nuevo",
       "loadMore": "Cargar más coincidencias",

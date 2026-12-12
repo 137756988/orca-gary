@@ -23,7 +23,7 @@ import type SyncDatabase from '../../../../sqlite/sync-database'
 
 // Capture shares session decoding with listing but selects the full transcript instead of the preview window.
 
-const OPENCODE_CAPTURE_PART_TYPES = "('text','reasoning','tool')"
+const OPENCODE_CAPTURE_PART_TYPES = "('text','tool')"
 
 type CaptureRow = {
   messageId: string
@@ -110,7 +110,7 @@ function buildCaptureQuery(db: SyncDatabase, agent: 'opencode' | 'zcode'): strin
           LIMIT ?`
 }
 
-/** Join each turn’s text/reasoning into one searchable message, followed by separate tool messages. */
+/** Join each turn’s visible text into one searchable message, followed by separate tool messages. */
 export function readOpenCodeSessionMessages(
   db: SyncDatabase,
   sessionId: string,

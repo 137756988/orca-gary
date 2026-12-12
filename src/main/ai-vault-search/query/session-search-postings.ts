@@ -1,6 +1,7 @@
 import type SyncDatabase from '../../sqlite/sync-database'
 import type { SessionSearchScope } from './session-search-engine-types'
 import type { MessageRow } from './session-search-hit-ranking'
+import { readHanMatch } from './session-search-cjk'
 import { scopedExpression } from './session-search-query-planner'
 
 const EXAMINED_POSTINGS_LIMIT = 10_000
@@ -34,6 +35,45 @@ export class SessionSearchPostings {
     return true
   }
 
+  matchingHan(expression: string, terms: readonly string[]): MessageRow[] {
+    const rows: MessageRow[] = []
+    const needles = terms.map((term) => term.toLocaleLowerCase())
+    const statement = this.db.prepare(
+      `SELECT messages_han.rowid, s.id AS session_row_id, m.role, m.ts, m.message_number,
+              -bm25(messages_han, 3.0, 2.0) AS score
+       FROM messages_han
+       LEFT JOIN messages m ON m.id = messages_han.rowid AND m.role IN ('user','assistant')
+       LEFT JOIN sessions s ON s.id = m.session_row_id
+       WHERE messages_han MATCH ? ORDER BY messages_han.rowid DESC`
+    )
+    for (const posting of statement.iterate(expression)) {
+      if (!this.examinePosting()) {
+        break
+      }
+      const rowid = Number(posting.rowid)
+      if (
+        posting.session_row_id === null ||
+        !this.acceptsSession(Number(posting.session_row_id)) ||
+        !readHanMatch(this.db, rowid, needles)
+      ) {
+        continue
+      }
+      rows.push({
+        rowid,
+        session_row_id: Number(posting.session_row_id),
+        role: String(posting.role),
+        messageNumber:
+          typeof posting.message_number === 'number' ? posting.message_number : undefined,
+        ts: typeof posting.ts === 'string' ? posting.ts : null,
+        score: Number(posting.score)
+      })
+      if (rows.length >= SESSION_SEARCH_MESSAGE_CANDIDATES) {
+        break
+      }
+    }
+    return rows
+  }
+
   *matching(expression: string): Generator<MessageRow> {
     let window = this.windows.get(expression)
     if (!window) {
@@ -47,7 +87,7 @@ export class SessionSearchPostings {
     }
     // Why: LEFT JOINs keep tool and orphaned postings, so every posting spends the budget.
     const statement = this.db.prepare(
-      `SELECT messages_fts.rowid, s.id AS session_row_id, m.role, m.ts FROM messages_fts
+      `SELECT messages_fts.rowid, s.id AS session_row_id, m.role, m.ts, m.message_number FROM messages_fts
        LEFT JOIN messages m ON m.id = messages_fts.rowid AND m.role != 'tool'
        LEFT JOIN sessions s ON s.id = m.session_row_id
        WHERE messages_fts MATCH ?
@@ -76,6 +116,8 @@ export class SessionSearchPostings {
         rowid: window.after,
         session_row_id: Number(posting.session_row_id),
         role: String(posting.role),
+        messageNumber:
+          typeof posting.message_number === 'number' ? posting.message_number : undefined,
         ts: typeof posting.ts === 'string' ? posting.ts : null,
         score: 0
       }

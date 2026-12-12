@@ -27343,6 +27343,26 @@
     }
   },
   "sessionSearch": {
+    "messages": {
+      "title": "Passende Nachrichten",
+      "loading": "Nachrichten werden durchsucht…",
+      "empty": "Keine passenden Nachrichten in diesem Chat.",
+      "unsupported": "Die Nachrichtensuche ist in diesem Chat nicht verfügbar.",
+      "changed": "Dieser Chat hat sich geändert. Aktualisiere die Treffer.",
+      "error": "Passende Nachrichten konnten nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "more": "Weitere Nachrichten anzeigen",
+      "open": "Im Chat öffnen",
+      "occurrences": "{{count}} Treffer",
+      "previous": "Vorheriger Treffer",
+      "next": "Nächster Treffer",
+      "staleTarget": "Diese Nachricht hat sich geändert. Suche erneut, um sie zu finden.",
+      "indexed": "Indizierte Nachricht Nr. {{number}}",
+      "showMatches": "Passende Nachrichten anzeigen",
+      "indexedTitle": "Passende Textstellen",
+      "moreExcerpts": "Es gibt möglicherweise weitere Treffer. Grenze die Suche ein.",
+      "chooseTerm": "In diesem Chat suchen"
+    },
     "panel": {
       "loadMore": "Weitere Treffer laden",
       "indexedHistory": "Indexierter Verlauf",

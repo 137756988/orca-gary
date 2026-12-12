@@ -180,6 +180,12 @@ describe('in-process session search writer and service invariants', () => {
       limit: 500,
       filters: {
         agents: ['claude'],
+        messagesFor: {
+          agent: 'claude',
+          sessionId: 'single',
+          filePath: '/repo/log.jsonl',
+          extra: true
+        },
         since: '2026-01-01T00:00:00.1234Z',
         sort: 'relevance'
       },
@@ -188,6 +194,12 @@ describe('in-process session search writer and service invariants', () => {
       extraIgnoredField: true
     }
     expect(parseAiVaultSearchRequest(raw)).toEqual(AiVaultSearchRequestSchema.parse(raw))
+    expect(() =>
+      parseAiVaultSearchRequest({
+        query: 'memory',
+        filters: { messagesFor: { agent: 'claude', sessionId: 'single', filePath: '' } }
+      })
+    ).toThrow()
     expect(() =>
       parseAiVaultSearchRequest({
         query: 'x',

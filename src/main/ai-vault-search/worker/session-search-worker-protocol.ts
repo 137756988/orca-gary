@@ -1,6 +1,5 @@
 import type { SessionFileCandidate } from '../../ai-vault/session-scanner-types'
 import type {
-  TranscriptMessage,
   TranscriptReadOutcome,
   TranscriptSessionIdentity
 } from '../../ai-vault/transcripts/session-transcript-consumers'
@@ -14,6 +13,7 @@ import type {
   SessionSearchFileState,
   SessionSearchStateCounts
 } from '../storage/session-search-store-types'
+import type { SessionSearchMessageRow } from '../storage/session-search-message-chunks'
 import type { SessionContentHash } from '../storage/session-search-content-hash'
 
 export type SessionSearchSnapshotRow = SessionSearchFileRow & {
@@ -34,7 +34,7 @@ export type SearchWorkerCommand =
   | {
       op: 'batch'
       handle: number
-      rows: TranscriptMessage[]
+      rows: SessionSearchMessageRow[]
       hash: SessionContentHash
       identity: TranscriptSessionIdentity | null
     }

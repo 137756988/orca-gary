@@ -31,6 +31,11 @@ export function sessionRowFilter(
     candidate.conditions.push(`agent IN (${filters.agents.map(() => '?').join(',')})`)
     candidate.values.push(...filters.agents)
   }
+  if (filters.messagesFor) {
+    const { agent, sessionId, filePath } = filters.messagesFor
+    candidate.conditions.push('agent = ?', 'session_id = ?', 'file_path = ?')
+    candidate.values.push(agent, sessionId, filePath)
+  }
   if (filters.since) {
     candidate.conditions.push('updated_at >= ?')
     candidate.values.push(filters.since)

@@ -27765,6 +27765,26 @@
     "lowCommitAdvice": "Libérez de la mémoire en fermant les applications inutilisées ou les espaces de travail Orca, ou augmentez la taille du fichier d'échange Windows, puis cliquez sur Recharger."
   },
   "sessionSearch": {
+    "messages": {
+      "title": "Messages correspondants",
+      "loading": "Recherche de messages…",
+      "empty": "Aucun message ne correspond à la recherche dans ce chat.",
+      "unsupported": "La recherche de messages est indisponible dans ce chat.",
+      "changed": "Ce chat a changé. Actualisez les résultats.",
+      "error": "Impossible de charger les messages correspondants.",
+      "retry": "Réessayer",
+      "more": "Afficher plus de messages",
+      "open": "Ouvrir dans le chat",
+      "occurrences": "{{count}} occurrences",
+      "previous": "Occurrence précédente",
+      "next": "Occurrence suivante",
+      "staleTarget": "Ce message a changé. Relancez la recherche pour le retrouver.",
+      "indexed": "Message indexé n° {{number}}",
+      "showMatches": "Afficher les messages correspondants",
+      "indexedTitle": "Extraits correspondants",
+      "moreExcerpts": "Il peut y avoir d’autres résultats. Affinez votre recherche.",
+      "chooseTerm": "Rechercher dans ce chat"
+    },
     "panel": {
       "loadMore": "Charger plus de matchs",
       "indexedHistory": "Historique indexé",

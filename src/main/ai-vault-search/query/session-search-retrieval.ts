@@ -2,6 +2,7 @@ import type SyncDatabase from '../../sqlite/sync-database'
 import type { SessionSearchRoute, SessionSearchScope } from './session-search-engine-types'
 import type { SessionSearchFrozenHit } from './session-search-ranked-cursor'
 import { SessionSearchCursorError } from './session-search-page-cursor'
+import { hanSearchExpression } from '../storage/session-search-cjk'
 import { readIndexGeneration } from '../storage/session-search-index-generation'
 import type { RankedSession, MessageRow, SessionRow } from './session-search-hit-ranking'
 import {
@@ -99,6 +100,18 @@ export class SessionSearchRetrieval {
       [...new Set(rows.map((row) => row.session_row_id))].flatMap(
         (id) => sessionCache.get(id) ?? []
       )
+    const han = hanSearchExpression(plan.phrase)
+    if (han) {
+      // One positional query covers both independently tokenized and embedded matches.
+      const rows = postings.matchingHan(han, plan.phrase)
+      return {
+        rows,
+        sessions: sessionsFor(rows),
+        plan,
+        route: plan.phrase.length === 1 ? 'phrase' : 'and',
+        incomplete: postings.exhausted || rows.length >= SESSION_SEARCH_MESSAGE_CANDIDATES
+      }
+    }
     const exact = this.phraseThenAnd(plan, match)
     if (exact) {
       return {

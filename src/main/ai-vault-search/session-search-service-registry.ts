@@ -41,6 +41,9 @@ export async function searchSessionService(
   }
 ): Promise<AiVaultSearchResponse> {
   const parsed = AiVaultSearchRequestSchema.parse(raw)
+  if (parsed.filters?.messagesFor && transport !== 'ipc') {
+    return { kind: 'unavailable', reason: 'scope-unknown' }
+  }
   const current = service
   if (!current) {
     return { kind: 'unavailable', reason: 'no-service' }

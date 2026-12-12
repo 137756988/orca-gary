@@ -1,3 +1,5 @@
+import { firstHanTerm } from '../storage/session-search-cjk'
+import { hanSnippet } from './session-search-cjk'
 import type SyncDatabase from '../../sqlite/sync-database'
 import {
   SESSION_SEARCH_SNIPPET_MARK_CLOSE,
@@ -46,6 +48,10 @@ export function sessionSearchSnippet(
     ])
     .join(', ')
   try {
+    const anchor = firstHanTerm(plan.phrase)
+    if (anchor) {
+      return hanSnippet(db, rowid, plan.phrase, anchor, SNIPPET_MAX_CHARS)
+    }
     // FTS5 needs a subselect to honor the bound rowid alongside MATCH.
     // A purge can leave orphaned messages between reads; require a live session.
     const row = db

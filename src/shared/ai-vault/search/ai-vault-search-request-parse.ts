@@ -104,6 +104,25 @@ function parseFilters(raw: unknown): NonNullable<AiVaultSearchRequest['filters']
       'Invalid search agents filter.'
     ) as AiVaultAgent[]
   }
+  if (raw.messagesFor !== undefined) {
+    const target = raw.messagesFor
+    if (
+      !isRecord(target) ||
+      typeof target.sessionId !== 'string' ||
+      !target.sessionId ||
+      target.sessionId.length > 512 ||
+      typeof target.filePath !== 'string' ||
+      !target.filePath ||
+      target.filePath.length > 4096
+    ) {
+      throw new Error('Invalid message search source.')
+    }
+    const agent = AI_VAULT_AGENTS.find((candidate) => candidate === target.agent)
+    if (!agent) {
+      throw new Error('Invalid message search agent.')
+    }
+    filters.messagesFor = { agent, sessionId: target.sessionId, filePath: target.filePath }
+  }
   if (raw.scopePaths !== undefined) {
     filters.scopePaths = copyCheckedStrings(
       raw.scopePaths,
