@@ -13,6 +13,17 @@ export type AiVaultSearchQuerySplit = {
 
 /** Share repo/path parsing between panel filtering and indexed search so operators retain one meaning. */
 export function splitAiVaultSearchQuery(query: string): AiVaultSearchQuerySplit {
+  return parseSearchQuery(query)
+}
+
+/** A session alone may lack the vocabulary for the original search's typo correction. */
+export function correctedMessageQuery(query: string, terms: readonly string[]): string {
+  const operators: string[] = []
+  parseSearchQuery(query, operators)
+  return [...operators, ...terms].join(' ')
+}
+
+function parseSearchQuery(query: string, operators?: string[]): AiVaultSearchQuerySplit {
   const spans: string[] = []
   const terms: string[] = []
   const repoTerms: string[] = []
@@ -29,7 +40,9 @@ export function splitAiVaultSearchQuery(query: string): AiVaultSearchQuerySplit 
       const at = index + operator[0].length
       const quoted = readQuoted(query, at)
       const value = quoted?.value ?? readBare(query, at)
-      index = quoted ? quoted.end : at + value.length
+      const end = quoted ? quoted.end : at + value.length
+      operators?.push(query.slice(index, end))
+      index = end
       // Trim whitespace-only operators like empty values; matching spaces as a label silently empties results.
       const operand = value.trim()
       if (operand) {

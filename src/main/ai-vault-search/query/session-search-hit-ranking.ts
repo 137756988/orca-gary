@@ -37,6 +37,18 @@ export type RankedSession = {
   duplicateCount: number
 }
 
+/** A message split across rows should show its best excerpt in both search views. */
+export function isBetterMessageMatch(
+  candidate: MessageRow,
+  previous: MessageRow | null | undefined
+): boolean {
+  return (
+    !previous ||
+    candidate.score > previous.score ||
+    (candidate.score === previous.score && candidate.rowid < previous.rowid)
+  )
+}
+
 /** One CLI source in transcript order. A long message may contribute several matching FTS rows. */
 export function rankedMessageExcerpts(
   sessions: readonly SessionRow[],
@@ -56,8 +68,7 @@ export function rankedMessageExcerpts(
     ) {
       continue
     }
-    const previous = matches.get(number)?.message
-    if (!previous || message.rowid < previous.rowid) {
+    if (isBetterMessageMatch(message, matches.get(number)?.message)) {
       matches.set(number, { session, message, score: message.score, duplicateCount: 1 })
     }
   }

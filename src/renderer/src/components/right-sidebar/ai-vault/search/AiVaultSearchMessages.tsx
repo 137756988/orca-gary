@@ -1,5 +1,4 @@
 import { useState, type JSX } from 'react'
-import { toast } from 'sonner'
 import { isBotGroupMemberSession } from '../../../../../../shared/bots/bot-group'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
@@ -10,7 +9,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { Button } from '@/components/ui/button'
 import { activateAiVaultStructuredSession } from '@/lib/agent-session/open/activate-ai-vault-structured-session'
-import { openChatFindTarget } from '@/lib/agent-session/open/native-chat-find-target'
+import {
+  failedChatFindTarget,
+  openChatFindTarget
+} from '@/lib/agent-session/open/native-chat-find-target'
 import { AiVaultMessageMatches } from './AiVaultMessageMatches'
 import { AiVaultIndexedExcerpts } from './AiVaultIndexedExcerpts'
 
@@ -52,7 +54,10 @@ export function AiVaultSearchMessages({
   const enabled = useAppStore((state) => state.settings?.aiVaultSearch?.enabled === true)
   const [choice, setChoice] = useState<string>()
   const terms = [...new Set(splitAiVaultSearchQuery(query).terms.filter(Boolean))]
-  const term = choice ?? terms[0]
+  const snippet = hit.evidence?.snippet.toLowerCase()
+  // An OR result may only match a later word. Start with the term the index highlighted.
+  const term =
+    choice ?? terms.find((word) => snippet?.includes(`[[${word.toLowerCase()}]]`)) ?? terms[0]
   if (!enabled || !term || !hasLocalMessageEvidence(session, hit)) {
     return null
   }
@@ -89,11 +94,11 @@ export function AiVaultSearchMessages({
             sessionId={sessionId}
             query={term}
             onReveal={(match) => {
-              void openChatFindTarget({ ...match, sessionId, query: term }, () =>
-                activateAiVaultStructuredSession(session)
-              ).catch(() =>
-                toast.error(t('sessionSearch.messages.error', 'Could not load matching messages.'))
-              )
+              const reveal = (): Promise<void> =>
+                openChatFindTarget({ ...match, sessionId, query: term }, () =>
+                  activateAiVaultStructuredSession(session, { retry: reveal })
+                ).catch(failedChatFindTarget)
+              void reveal()
             }}
           />
         </>

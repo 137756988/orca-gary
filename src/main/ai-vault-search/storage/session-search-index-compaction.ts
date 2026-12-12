@@ -64,12 +64,24 @@ export async function compactSessionSearchIndex(
   const resumed = db.prepare('SELECT 1 FROM meta WHERE key = ?').get(STARTED_KEY) !== undefined
   const deletedAtStart = metaInteger(db, resumed ? STARTED_KEY : DELETED_KEY)
   const changes = db.prepare('SELECT total_changes() AS n')
-  const merge = db.prepare("INSERT INTO messages_fts(messages_fts, rank) VALUES('merge', ?)")
+  let merges = [db.prepare("INSERT INTO messages_fts(messages_fts, rank) VALUES('merge', ?)")]
+  // Check segments, since the last live Han row may already have been deleted.
+  if (db.prepare('SELECT 1 FROM messages_han_idx LIMIT 1').get()) {
+    merges.push(db.prepare("INSERT INTO messages_han(messages_han, rank) VALUES('merge', ?)"))
+  }
+  const mergeStep = (pages: number): void => {
+    const share = pages / merges.length
+    merges = merges.filter((merge) => {
+      const before = Number(changes.get()!.n)
+      traceSessionSearch('merge', () => merge.run(share))
+      // Each FTS5 merge counts the command itself, even after its last segment.
+      return Number(changes.get()!.n) - before >= 2
+    })
+  }
   // Writing the whole file twice bounds the pass even if indexing keeps adding segments.
   const maxSteps =
     (2 * Number(db.pragma('page_count', { simple: true }))) / MERGE_PAGES_PER_STEP + 16
   for (let step = 0; step < maxSteps && !closed(); step++) {
-    const before = Number(changes.get()!.n)
     const started = performance.now()
     if (step === 0 && !resumed) {
       // A negative step starts one merge over every segment present now; the marker commits with
@@ -77,7 +89,7 @@ export async function compactSessionSearchIndex(
       // indexing commits meanwhile aren't pulled in and merged work isn't redone.
       db.exec('BEGIN IMMEDIATE')
       try {
-        traceSessionSearch('merge', () => merge.run(-MERGE_PAGES_PER_STEP))
+        mergeStep(-MERGE_PAGES_PER_STEP)
         db.prepare('INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)').run(
           STARTED_KEY,
           String(deletedAtStart)
@@ -88,11 +100,10 @@ export async function compactSessionSearchIndex(
         throw error
       }
     } else {
-      traceSessionSearch('merge', () => merge.run(MERGE_PAGES_PER_STEP))
+      mergeStep(MERGE_PAGES_PER_STEP)
     }
-    const merged = Number(changes.get()!.n) - before >= 2
     await rest(performance.now() - started)
-    if (!merged) {
+    if (merges.length === 0) {
       break
     }
   }

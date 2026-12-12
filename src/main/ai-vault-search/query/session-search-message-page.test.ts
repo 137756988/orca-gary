@@ -43,6 +43,30 @@ it('pages matching messages in indexed order without counting chunks, tools or t
   }
 })
 
+it('keeps the highest scoring chunk when expanding a long message', async () => {
+  const index = await openSessionSearchHarness('ss-best-chunk')
+  try {
+    const write = index.store.beginWrite(
+      syntheticCandidate({ path: target.filePath, sizeBytes: 9000 }),
+      'replace',
+      0
+    )!
+    write.add({
+      role: 'user',
+      text: `needle first ${'x '.repeat(3993)} needle final`,
+      timestamp: null
+    })
+    write.commit({ session: syntheticSession(target), byteOffset: 9000, incomplete: false })
+    const query = 'needle'
+    const summary = index.engine.search({ query })
+    const details = index.engine.search({ query, filters: { messagesFor: target } })
+    expect(summary.hits[0]?.evidence?.snippet).toBe('[[needle]] final')
+    expect(details.hits.map((hit) => hit.evidence?.snippet)).toEqual(['[[needle]] final'])
+  } finally {
+    await index.close()
+  }
+})
+
 it('binds Han message pages to the exact source, query, scope and live index', async () => {
   const index = await openSessionSearchHarness('ss-message-source')
   try {

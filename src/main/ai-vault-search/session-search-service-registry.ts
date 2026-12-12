@@ -5,6 +5,7 @@ import {
   AiVaultSearchStatusSchema
 } from '../../shared/ai-vault/search/ai-vault-search-contract'
 import { unavailableSessionSearchStatus } from '../../shared/ai-vault/search/ai-vault-search-client'
+import { correctedMessageQuery } from '../../shared/ai-vault/search/ai-vault-search-query-operators'
 import { sessionSearchScopeCatalog } from './scope/session-search-scope-catalog'
 import { resolveSessionSearchScope } from './scope/session-search-scope-resolution'
 import type {
@@ -82,6 +83,7 @@ export async function searchSessionService(
     chatNamed.length > AI_VAULT_SEARCH_NAMED_SESSIONS_MAX / 2 || named.length > namedSessions.length
   const compatibleRequest = {
     ...request,
+    ...(transport === 'ipc' && !request.filters?.messagesFor ? { debug: true } : {}),
     ...(namedSessions.length > 0 ? { namedSessions } : {}),
     ...(compatibleAgents.length === 0 || compatibleAgents.length === agents.length
       ? {}
@@ -106,12 +108,21 @@ export async function searchSessionService(
   }
   const shouldRedact = options?.redact !== false
   const { debug, ...fields } = result
+  const messageQuery =
+    transport === 'ipc' && debug?.repairedTerms?.length
+      ? correctedMessageQuery(request.query, debug.repairedTerms)
+      : undefined
   return {
     ...fields,
     ...(compatibleAgents.length === 0 ? { page: { cursor: null, hasMore: false } } : {}),
     hits: result.hits
       .filter((hit) => compatibleAgents.includes(hit.agent))
-      .map((hit) => (shouldRedact ? redactForTransport(hit, transport) : hit)),
+      .map((hit) => {
+        const visible = shouldRedact ? redactForTransport(hit, transport) : hit
+        return messageQuery && visible.evidence
+          ? { ...visible, evidence: { ...visible.evidence, messageQuery } }
+          : visible
+      }),
     truncated: {
       ...result.truncated,
       candidates: result.truncated.candidates || namesCut,

@@ -79,6 +79,8 @@ export const AiVaultSearchEvidenceSchema = lazyZodSchema(() =>
   z.object({
     snippet: z.string(),
     messageNumber: z.number().int().positive().optional(),
+    /** Local IPC only, when expanding a hit should use the index's corrected terms. */
+    messageQuery: z.string().optional(),
     role: z.enum(['user', 'assistant', 'tool', 'system', 'unknown']),
     timestamp: z.string().nullable()
   })
