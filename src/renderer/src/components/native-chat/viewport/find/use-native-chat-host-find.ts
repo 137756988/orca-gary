@@ -1,5 +1,13 @@
 import { useNativeChatFindLanding } from './use-native-chat-find-landing'
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react'
 import type { NativeChatFindResult } from '../../../../../../shared/native-chat/find/native-chat-session-find'
 import { isTextSearchQueryTooLarge } from '../../../../../../shared/text-search/text-match-ranges'
 import {
@@ -108,6 +116,7 @@ export function useNativeChatHostFind({
     },
     onTarget: () => {
       stepRef.current?.abort()
+      setHostActive(null)
       searchedQueryRef.current = query
     }
   })
@@ -126,7 +135,7 @@ export function useNativeChatHostFind({
     },
     [request, search]
   )
-  useEffect(() => {
+  useLayoutEffect(() => {
     // A new query, or Find stopping, drops a step or landing still on its way.
     return () => {
       stepRef.current?.abort()
@@ -180,6 +189,10 @@ export function useNativeChatHostFind({
   const step = useCallback(
     (direction: 1 | -1) => {
       if (!merge || !search || !current) {
+        if (drawn.matchCount > 0) {
+          stepRef.current?.abort()
+          dropLanding()
+        }
         drawn.step(direction)
         return
       }

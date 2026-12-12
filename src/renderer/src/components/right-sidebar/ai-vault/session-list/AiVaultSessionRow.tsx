@@ -279,8 +279,8 @@ export function VaultSessionRow({
       />
       {detailsExpanded && hasMessages && searchHit && messageQuery ? (
         <AiVaultSearchMessages
-          key={JSON.stringify([session.id, messageQuery])}
-          query={messageQuery}
+          key={JSON.stringify([session.id, messageQuery, searchHit.evidence?.messageQuery])}
+          query={searchHit.evidence?.messageQuery ?? messageQuery}
           session={session}
           hit={searchHit}
         />

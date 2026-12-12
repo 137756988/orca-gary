@@ -16,14 +16,31 @@ export const usePendingChatFind = create<{ target: NativeChatFindTarget | null }
 }))
 let latest = 0
 let expiry: ReturnType<typeof setTimeout> | undefined
+let landing: { target: NativeChatFindTarget; cancel: () => void } | undefined
 
-export function takeChatFindTarget(target: NativeChatFindTarget): boolean {
+// Claiming a target stops other panes taking it. The deadline still covers loading and drawing its row.
+export function takeChatFindTarget(target: NativeChatFindTarget, cancel?: () => void): boolean {
   if (usePendingChatFind.getState().target !== target) {
     return false
   }
-  clearTimeout(expiry)
+  if (cancel) {
+    landing = { target, cancel }
+  } else {
+    clearTimeout(expiry)
+  }
   usePendingChatFind.setState({ target: null })
   return true
+}
+
+export function finishChatFindTarget(target: NativeChatFindTarget): void {
+  if (landing?.target === target) {
+    clearTimeout(expiry)
+    landing = undefined
+  }
+}
+
+export function failedChatFindTarget(): void {
+  toast.error(translate('sessionSearch.messages.error', 'Could not load matching messages.'))
 }
 
 export function staleChatFindTarget(): void {
@@ -40,14 +57,18 @@ export async function openChatFindTarget(
   activate: () => Promise<boolean>
 ): Promise<void> {
   const intent = ++latest
+  landing?.cancel()
   clearTimeout(expiry)
   usePendingChatFind.setState({ target: null })
   if ((await activate()) && latest === intent) {
-    usePendingChatFind.setState({ target })
     expiry = setTimeout(() => {
-      if (takeChatFindTarget(target)) {
-        toast.error(translate('sessionSearch.messages.error', 'Could not load matching messages.'))
+      if (landing?.target === target) {
+        landing.cancel()
+      } else if (!takeChatFindTarget(target)) {
+        return
       }
+      failedChatFindTarget()
     }, 12_000)
+    usePendingChatFind.setState({ target })
   }
 }

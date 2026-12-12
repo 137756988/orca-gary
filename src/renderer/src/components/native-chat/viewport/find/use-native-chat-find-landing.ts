@@ -4,6 +4,8 @@ import type { AgentJournalRenderItem } from '../../../../../../shared/agent-sess
 import type { NativeChatFind } from './use-native-chat-find'
 import { nativeChatFindEntryOf, type NativeChatHostFind } from './native-chat-host-find'
 import {
+  failedChatFindTarget,
+  finishChatFindTarget,
   staleChatFindTarget,
   takeChatFindTarget,
   type NativeChatFindTarget
@@ -39,9 +41,23 @@ export function useNativeChatFindLanding({
 }) {
   const landingRef = useRef<Landing | null>(null)
   const dropLanding = useCallback((): void => {
-    landingRef.current?.open?.abort()
+    const landing = landingRef.current
     landingRef.current = null
+    landing?.open?.abort()
+    if (landing?.target) {
+      finishChatFindTarget(landing.target)
+    }
   }, [])
+
+  const failLanding = (landing: Landing): void => {
+    if (landingRef.current !== landing) {
+      return
+    }
+    dropLanding()
+    if (landing.target) {
+      failedChatFindTarget()
+    }
+  }
 
   // A hit is selected once its row draws: loaded rows scroll in, others replace the window first.
   const settleLanding = (matches: readonly Range[], allMatches: readonly Range[]): void => {
@@ -87,24 +103,23 @@ export function useNativeChatFindLanding({
         return
       }
       landing.step = 'revealing'
-      revealRow(landing.itemId, () => {
-        if (landingRef.current === landing) {
-          // Keep the host position so Next can move past an unavailable row.
-          dropLanding()
-        }
-      })
+      // Keep the host position so Next can move past an unavailable row.
+      revealRow(landing.itemId, () => failLanding(landing))
     } else if (host.liveItems.some((item) => item.itemId === landing.itemId)) {
       host.returnToLive()
     } else if (landing.step === 'start') {
       landing.step = 'opening'
       const controller = new AbortController()
       landing.open = controller
-      void host.openAt(landing.sequence, controller.signal).then((opened) => {
-        if (!opened && landingRef.current === landing) {
-          landingRef.current = null
-          onResolved(null)
-        }
-      })
+      void host
+        .openAt(landing.sequence, controller.signal)
+        .catch(() => false)
+        .then((opened) => {
+          if (!opened && landingRef.current === landing) {
+            failLanding(landing)
+            onResolved(null)
+          }
+        })
     }
   }
   const drawnMatchesRef = useRef<readonly Range[]>([])
@@ -129,20 +144,41 @@ export function useNativeChatFindLanding({
   })
 
   const target = host?.target
-  useEffect(() => {
-    if (
-      !target ||
-      !active ||
-      target.query !== query ||
-      !host?.foldSearchVariants ||
-      !takeChatFindTarget(target)
-    ) {
+  const waiting = useRef<NativeChatFindTarget | undefined>(undefined)
+  useLayoutEffect(() => {
+    if (!target || target.query !== query) {
       return
     }
-    onTarget()
-    dropLanding()
-    landingRef.current = { ...target, target, step: 'start' }
-    settleLanding(drawnMatchesRef.current, allMatchesRef.current)
+    waiting.current = target
+    return () => {
+      // Closing or editing while capabilities load also retires a still-unclaimed target.
+      waiting.current = undefined
+      queueMicrotask(() => {
+        if (waiting.current !== target) {
+          takeChatFindTarget(target)
+        }
+      })
+    }
+  }, [target, query])
+
+  useEffect(() => {
+    if (!target || !active || target.query !== query || !host?.foldSearchVariants) {
+      return
+    }
+    // StrictMode can discard a mount before the first history read returns.
+    let cancelled = false
+    queueMicrotask(() => {
+      if (cancelled || waiting.current !== target || !takeChatFindTarget(target, dropLanding)) {
+        return
+      }
+      onTarget()
+      dropLanding()
+      landingRef.current = { ...target, target, step: 'start' }
+      settleLanding(drawnMatchesRef.current, allMatchesRef.current)
+    })
+    return () => {
+      cancelled = true
+    }
   })
 
   const hasDrawnMatch = useCallback(() => drawnMatchesRef.current.length > 0, [])

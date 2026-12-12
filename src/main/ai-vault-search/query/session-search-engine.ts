@@ -24,6 +24,7 @@ import {
   readIndexIncarnation
 } from '../storage/session-search-index-generation'
 import {
+  isBetterMessageMatch,
   rankSessionHits,
   rankedMessageExcerpts,
   type MessageRow,
@@ -249,12 +250,7 @@ export class SessionSearchEngine {
     const titled = sessionsMatchedByTitle(this.db, request, scope, retrieved.sessions)
     const best = new Map<number, MessageRow>()
     for (const row of retrieved.rows) {
-      const previous = best.get(row.session_row_id)
-      if (
-        !previous ||
-        row.score > previous.score ||
-        (row.score === previous.score && row.rowid < previous.rowid)
-      ) {
+      if (isBetterMessageMatch(row, best.get(row.session_row_id))) {
         best.set(row.session_row_id, row)
       }
     }
