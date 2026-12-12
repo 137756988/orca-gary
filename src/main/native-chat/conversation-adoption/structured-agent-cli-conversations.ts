@@ -7,7 +7,11 @@ import {
 import type { AgentSessionProviderHandleLink } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import type { AiVaultAgent } from '../../../shared/ai-vault/contracts/ai-vault-types'
 import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
-import { TUI_AGENT_CONFIG } from '../../../shared/agent-launch/catalog/tui-agent-config'
+import {
+  getTuiAgentDetectCommands,
+  TUI_AGENT_CONFIG
+} from '../../../shared/agent-launch/catalog/tui-agent-config'
+import { getExecutableNames } from '../../../shared/shell/command-resolution/node-cli-command-resolution'
 import { sessionIdFromFileName } from '../../ai-vault/parsing/session-scanner-accumulator'
 
 export type StructuredAgentTranscriptImportSettings = {
@@ -107,12 +111,17 @@ export type StructuredAgentCliConversations = {
   sessionHistory: StructuredAgentSessionHistory
 }
 
-/** Match binary basenames case-insensitively, with or without .exe. */
+/** Match binary basenames across hosts, including Qoder's dispatcher and npm shims. */
 export function sessionHistoryBinaryNames(history: StructuredAgentSessionHistory): string[] {
   const agents: readonly TuiAgent[] = history.resumeAgents?.length
     ? [...new Set<TuiAgent>([...history.rowAgents, ...history.resumeAgents])]
     : history.rowAgents
   return agents.flatMap((agent) => {
+    if (agent === 'qoder') {
+      return getTuiAgentDetectCommands(TUI_AGENT_CONFIG.qoder).flatMap((name) =>
+        getExecutableNames('win32', name)
+      )
+    }
     const binary = TUI_AGENT_CONFIG[agent].expectedProcess.toLowerCase()
     return [binary, `${binary}.exe`]
   })

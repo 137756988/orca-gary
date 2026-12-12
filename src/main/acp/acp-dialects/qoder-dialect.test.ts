@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import type { SessionConfigOption } from '../generated/acp-protocol.generated'
+import type { SessionConfigOption, ToolCallUpdate } from '../generated/acp-protocol.generated'
 import { AcpStructuredOptions } from '../options/acp-structured-options'
 import type { AcpStructuredSession } from '../session/acp-structured-session-contract'
 import { applyAcpMessageOptions } from '../turns/acp-message-execution-options'
-import {
-  parseQoderCnModelListing,
-  QODER_CN_LAUNCH_SPEC
-} from '../../qoder-cn/qoder-cn-acp-launch-spec'
+import { parseQoderModelListing } from '../../qoder/qoder-model-listing'
+import { QODER_LAUNCH_SPEC } from '../../qoder/qoder-acp-launch-spec'
+import { QODER_CN_LAUNCH_SPEC } from '../../qoder-cn/qoder-cn-acp-launch-spec'
 
-describe('QODER_CN_ACP_DIALECT model selection', () => {
+describe.each([QODER_LAUNCH_SPEC, QODER_CN_LAUNCH_SPEC])('$agent model selection', (spec) => {
   type Choice = { value: string; name: string }
   // qoder-cli's ACP model select: values are model keys, names are display names.
   const builtIn: Choice[] = [
@@ -18,7 +17,7 @@ describe('QODER_CN_ACP_DIALECT model selection', () => {
 
   /** The `session/set_config_option` writes a send makes; qoder rejects values it does not list. */
   const sendTo = async (current: string, choices: Choice[], model: string): Promise<string[]> => {
-    const options = new AcpStructuredOptions(QODER_CN_LAUNCH_SPEC.dialect)
+    const options = new AcpStructuredOptions(spec.dialect)
     const select: SessionConfigOption = {
       type: 'select',
       id: 'model',
@@ -29,7 +28,7 @@ describe('QODER_CN_ACP_DIALECT model selection', () => {
     }
     options.adoptSession({ configOptions: [select] }, 'new')
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: option application reads only spec and options
-    const session = { spec: QODER_CN_LAUNCH_SPEC, options } as AcpStructuredSession
+    const session = { spec, options } as AcpStructuredSession
     const sent: string[] = []
     await applyAcpMessageOptions(
       session,
@@ -48,7 +47,7 @@ describe('QODER_CN_ACP_DIALECT model selection', () => {
 
   it('sends a model picked from `--list-models` as the key the chat server lists', async () => {
     // `--list-models` prints built-in models by display name only.
-    const picks = parseQoderCnModelListing('MODEL\nAuto\nMiniMax-M4\n').map((model) => model.id)
+    const picks = parseQoderModelListing('MODEL\nAuto\nMiniMax-M4\n').map((model) => model.id)
     expect(picks).toEqual(['Auto', 'MiniMax-M4'])
 
     expect(await sendTo('auto', builtIn, 'MiniMax-M4')).toEqual(['model=minimax-m4'])
@@ -71,4 +70,23 @@ describe('QODER_CN_ACP_DIALECT model selection', () => {
       'Invalid value for config option model: gone-model'
     )
   })
+})
+
+it('removes only Qoder’s exact fenced rendering and preserves nested fences and extra diagnostics', () => {
+  const raw = 'example\n```\nend\n'
+  const wrapped = `\`\`\`\`console\n${raw}\`\`\`\``
+  const normalize = (text: string) => {
+    const update: ToolCallUpdate = {
+      toolCallId: 'shell',
+      status: 'completed',
+      rawOutput: raw,
+      content: [{ type: 'content', content: { type: 'text', text } }]
+    }
+    return QODER_LAUNCH_SPEC.dialect.normalizeToolUpdate?.(update)
+  }
+  expect(normalize(wrapped)).toMatchObject({ content: [], rawOutput: raw })
+  const diagnostic = '```\na different message\n```'
+  expect(normalize(diagnostic)?.content).toEqual([
+    { type: 'content', content: { type: 'text', text: diagnostic } }
+  ])
 })

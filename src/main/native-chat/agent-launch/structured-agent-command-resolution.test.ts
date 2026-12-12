@@ -25,6 +25,7 @@ import {
 import { resolveClaudeChildEnvSources } from '../../claude/structured/launch/claude-structured-child-env'
 import { resolveCodexStructuredInvocation } from '../../codex/structured/launch/codex-structured-launch-resolution'
 import { resolveGuestNativeProgramAsync } from '../../wsl/filesystem/wsl-guest-windows-drive-path'
+import { qoderChatFallback } from '../../qoder/qoder-chat-command'
 import {
   resolveStructuredAgentCommand,
   resolveStructuredAgentCommandAsync
@@ -59,6 +60,51 @@ afterEach(() => {
 })
 
 describe('resolveStructuredAgentCommandAsync', () => {
+  it('removes the quoted Windows Qoder dispatcher path without dropping npm or a sibling folder', () => {
+    const npm = String.raw`C:\Program Files\nodejs;C:\Users\dev\.qoder\entry-backup`
+    const pathEnv = String.raw`"C:\Users\dev\.qoder\entry\.";${npm}`
+    const fallback = qoderChatFallback('qoder', 'qodercli', 'qodercli', {
+      platform: 'win32',
+      pathEnv
+    })
+    expect(fallback?.options.pathEnv).toBe(npm)
+    expect(fallback?.select('C:\\bin\\qoder')).toBe('qodercli')
+    expect(fallback?.select('C:\\bin\\qoder.cmd')).toBe('C:\\bin\\qoder.cmd')
+  })
+
+  it('prefers qodercli, accepts a standalone qoder, and ignores an orphaned Qoder dispatcher', async () => {
+    const homePath = createTempDir()
+    const entry = join(homePath, '.qoder', 'entry')
+    const bin = join(homePath, 'npm bin')
+    mkdirSync(entry, { recursive: true })
+    mkdirSync(bin)
+    writeExecutable(entry, 'qoder')
+    const options = {
+      homePath,
+      pathEnv: [entry, bin].join(delimiter),
+      installDirAllowed: () => false
+    }
+    const stock = { command: 'qodercli' }
+    const check = async (expected: string) => {
+      const scan = await resolveStructuredAgentCommandAsync('qoder', {}, options, stock)
+      const launch = resolveStructuredAgentCommand('qoder', {}, options, stock)
+      expect(scan.command).toBe(expected)
+      expect(launch.command).toBe(expected)
+    }
+    await check('qodercli')
+    const alias = writeExecutable(bin, 'qoder')
+    await check(alias)
+    await check(writeExecutable(bin, 'qodercli'))
+    const custom = { agentCmdOverrides: { qoder: 'qoder --debug' } }
+    const explicit = { ...options, pathEnv: bin }
+    expect(
+      await resolveStructuredAgentCommandAsync('qoder', custom, explicit, stock)
+    ).toMatchObject({
+      command: alias,
+      prefixArgs: ['--debug']
+    })
+  })
+
   it('matches sync resolution for explicit command overrides and prefix args', async () => {
     const root = createTempDir()
     const binDir = join(root, 'bin')

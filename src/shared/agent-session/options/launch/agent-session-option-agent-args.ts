@@ -5,6 +5,7 @@ import { optionCatalogAgent } from '../option-catalog-agent'
 // Required values consume dash-leading text; boolean and optional-valued options are excluded.
 // Codex (clap) and OpenCode (yargs) never take a dash-leading value, so they have no entry.
 const AGENT_REQUIRED_VALUE_OPTIONS: Partial<Record<AgentType, readonly string[]>> = {
+  qoder: ['--prompt-interactive', '-i'],
   claude: [
     '--add-dir',
     '--agent',

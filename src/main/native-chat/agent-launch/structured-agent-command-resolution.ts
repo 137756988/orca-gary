@@ -34,6 +34,7 @@ import {
   withoutWindowsDriveMountDirs
 } from '../../wsl/filesystem/wsl-guest-windows-drive-path'
 import { managedAgentCommandFor } from '../../managed-agent-cli/managed-agent-cli-registry'
+import { qoderChatFallback } from '../../qoder/qoder-chat-command'
 
 export type StructuredAgentResolutionOperation = {
   deadline?: number
@@ -194,8 +195,12 @@ export function resolveStructuredAgentCommand(
   if (!hasExplicitTuiLaunchCommand(settings, agent)) {
     // WSL PATH may contain drive-mounted Windows shims after native entries.
     const command = stock.command ?? agent
-    const resolved = resolveGuestNativeProgram(command, options, stock.resolve)
-    return finalizeStockCommand(agent, command, resolved)
+    const resolve = (name: string, input = options) =>
+      resolveGuestNativeProgram(name, input, stock.resolve)
+    const resolved = resolve(command)
+    const fallback = qoderChatFallback(agent, command, resolved, options)
+    const selected = fallback ? fallback.select(resolve(fallback.name, fallback.options)) : resolved
+    return finalizeStockCommand(agent, command, selected)
   }
   return finalizeOverride(agent, settings, options, resolveOverride(agent, settings, options))
 }
@@ -210,7 +215,11 @@ export async function resolveStructuredAgentCommandAsync(
   if (!hasExplicitTuiLaunchCommand(settings, agent)) {
     const command = stock.command ?? agent
     const resolved = await resolveGuestNativeProgramAsync(command, options)
-    return finalizeStockCommand(agent, command, resolved)
+    const fallback = qoderChatFallback(agent, command, resolved, options)
+    const selected = fallback
+      ? fallback.select(await resolveGuestNativeProgramAsync(fallback.name, fallback.options))
+      : resolved
+    return finalizeStockCommand(agent, command, selected)
   }
   return finalizeOverride(
     agent,
