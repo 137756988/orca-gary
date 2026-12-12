@@ -73,14 +73,19 @@ export function useNativeChatHostFind({
     query.length > 0 &&
     !isTextSearchQueryTooLarge(query)
   const [answer, setAnswer] = useState<SearchAnswer | null>(null)
-  const [hostActive, setHostActive] = useState<{ answer: SearchAnswer; place: number } | null>(null)
+  const [hostActive, setHostActive] = useState<{ answer: SearchAnswer; hostIndex: number } | null>(
+    null
+  )
   const [range, setRange] = useState<DrawnRange | undefined>()
-  const [drawnMatches, setDrawnMatches] = useState<readonly Range[]>([])
   const stepRef = useRef<AbortController | null>(null)
   // A bar restored with its chat has searched already: it keeps the reader's place.
   const searchedQueryRef = useRef<string | null>(restoredQuery ?? null)
   const items = host?.items
   const itemOf = useMemo(() => new Map((items ?? []).map((item) => [item.itemId, item])), [items])
+  const [drawnMatches, setDrawnMatches] = useState<{
+    matches: readonly Range[]
+    itemOf: typeof itemOf
+  }>()
   const liveItems = host?.liveItems
   const settled = useMemo(() => (liveItems ? nativeChatFindSettledKey(liveItems) : ''), [liveItems])
 
@@ -93,7 +98,7 @@ export function useNativeChatHostFind({
     setRange((current) =>
       current?.from === next?.from && current?.to === next?.to ? current : next
     )
-    setDrawnMatches(matches)
+    setDrawnMatches({ matches, itemOf })
     observeMatches(matches, allMatches)
   }
   const drawn = useNativeChatFindMatches({
@@ -105,7 +110,16 @@ export function useNativeChatHostFind({
   const result = current?.result
   const incomplete = current !== null && result === null
   const merge = useMemo(
-    () => (result ? mergeNativeChatFindMatches(drawnMatches, result, result.range, itemOf) : null),
+    // During a window swap, the previous frame's ranges still belong to its stored rows.
+    () =>
+      result
+        ? mergeNativeChatFindMatches(
+            drawnMatches?.matches ?? [],
+            result,
+            result.range,
+            (id) => itemOf.get(id) ?? drawnMatches?.itemOf.get(id)
+          )
+        : null,
     [drawnMatches, result, itemOf]
   )
   const target = host?.target
@@ -119,8 +133,8 @@ export function useNativeChatHostFind({
     onResolved: (index, hostIndex) => {
       // After a window swap the drawn row has no position until the next count arrives.
       setHostActive(
-        index !== null && current && result && merge && hostIndex < result.totalMatches
-          ? { answer: current, place: nativeChatFindPlaceOf(merge, hostIndex) }
+        index !== null && current && result && hostIndex >= 0 && hostIndex < result.totalMatches
+          ? { answer: current, hostIndex }
           : null
       )
       if (index !== null) {
@@ -187,7 +201,10 @@ export function useNativeChatHostFind({
     }
   }, [active, fail, search, request, query, range, settled, target, landRef, hasDrawnMatch])
 
-  const pendingPlace = hostActive?.answer === current ? hostActive.place : -1
+  const pendingPlace =
+    merge && hostActive?.answer === current
+      ? nativeChatFindPlaceOf(merge, hostActive.hostIndex)
+      : -1
   const drawnPlace =
     merge && drawn.activeIndex >= 0 ? (merge.positions[drawn.activeIndex] ?? -1) : -1
   const activePlace = pendingPlace >= 0 ? pendingPlace : drawnPlace
@@ -220,7 +237,8 @@ export function useNativeChatHostFind({
         drawn.select(index)
         return
       }
-      setHostActive({ answer: current, place: next })
+      const hostIndex = nativeChatFindHostIndexAt(merge, next)
+      setHostActive({ answer: current, hostIndex })
       const controller = new AbortController()
       stepRef.current = controller
       const incompleteStep = (): void => {
@@ -228,10 +246,7 @@ export function useNativeChatHostFind({
         setAnswer((latest) => (latest === current ? { request, result: null } : latest))
         setHostActive(null)
       }
-      void search(
-        { query, range, index: nativeChatFindHostIndexAt(merge, next) },
-        controller.signal
-      )
+      void search({ query, range, index: hostIndex }, controller.signal)
         .then((answer) => {
           if (!controller.signal.aborted) {
             if (!answer.complete) {
