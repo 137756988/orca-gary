@@ -36,7 +36,7 @@ export function useNativeChatFindLanding({
   query: string
   active: boolean
   itemOf: ReadonlyMap<string, AgentJournalRenderItem>
-  onResolved: (index: number | null) => void
+  onResolved: (index: number | null, hostIndex: number) => void
   onTarget: () => void
 }) {
   const landingRef = useRef<Landing | null>(null)
@@ -82,7 +82,7 @@ export function useNativeChatFindLanding({
     const index = match ? matches.indexOf(match) : -1
     if (index !== -1) {
       dropLanding()
-      onResolved(index)
+      onResolved(index, landing.index)
       return
     }
     if (match) {
@@ -117,7 +117,7 @@ export function useNativeChatFindLanding({
         .then((opened) => {
           if (!opened && landingRef.current === landing) {
             failLanding(landing)
-            onResolved(null)
+            onResolved(null, landing.index)
           }
         })
     }

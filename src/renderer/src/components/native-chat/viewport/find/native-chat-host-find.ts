@@ -165,7 +165,7 @@ function countAtMost(sorted: readonly number[], limit: (at: number) => boolean):
 }
 
 /** A host match's place in the merged order. */
-function nativeChatFindPlaceOf(merge: NativeChatFindMerge, host: number): number {
+export function nativeChatFindPlaceOf(merge: NativeChatFindMerge, host: number): number {
   return host + countAtMost(merge.extrasAt, (at) => merge.extrasAt[at] <= host)
 }
 
