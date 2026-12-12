@@ -148,9 +148,7 @@ export function AiVaultSessionVirtualList({
   const stickyRangeStartIndexRef = useRef(0)
   const activeStickyHeaderIndexRef = useRef<number | null>(null)
   const [expandedSessionIds, setExpandedSessionIds] = useState<Set<string>>(() => new Set())
-  useLayoutEffect(() => {
-    listScrollRef.current?.scrollTo({ top: 0 })
-  }, [resultsKey])
+  useLayoutEffect(() => void listScrollRef.current?.scrollTo({ top: 0 }), [resultsKey])
 
   const vaultRows = useMemo(() => {
     const rows: AiVaultListRow[] = []
@@ -383,6 +381,7 @@ export function AiVaultSessionVirtualList({
                     row?.type === 'session' && expandedSessionIds.has(row.session.id)
                   }
                   vaultScope={vaultScope}
+                  messageQuery={resultsKey && !stale && !resumeHere ? query : undefined}
                   searchHit={row?.type === 'session' ? searchHits?.get(row.session.id) : undefined}
                   sourceHostLabel={
                     row?.type === 'session'

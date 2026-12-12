@@ -27346,6 +27346,26 @@
     }
   },
   "sessionSearch": {
+    "messages": {
+      "title": "符合的訊息",
+      "loading": "正在搜尋訊息…",
+      "empty": "這個聊天中沒有符合的訊息。",
+      "unsupported": "目前無法在這個聊天中搜尋訊息。",
+      "changed": "聊天內容已變更。請重新整理搜尋結果。",
+      "error": "無法載入符合的訊息。",
+      "retry": "重試",
+      "more": "顯示更多訊息",
+      "open": "在聊天中開啟",
+      "occurrences": "符合 {{count}} 處",
+      "previous": "上一個結果",
+      "next": "下一個結果",
+      "staleTarget": "這則訊息已變更。請重新搜尋以定位這則訊息。",
+      "indexed": "第 {{number}} 則已建立索引的訊息",
+      "showMatches": "顯示符合的訊息",
+      "indexedTitle": "符合的片段",
+      "moreExcerpts": "可能還有其他符合的結果。請縮小搜尋範圍。",
+      "chooseTerm": "在此聊天中查詢"
+    },
     "panel": {
       "loadMore": "載入更多符合項目",
       "indexedHistory": "已建立索引的歷史記錄",

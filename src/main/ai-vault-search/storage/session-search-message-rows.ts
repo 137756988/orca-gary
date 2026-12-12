@@ -1,59 +1,11 @@
 import type SyncDatabase from '../../sqlite/sync-database'
 import type { TranscriptMessage } from '../../ai-vault/transcripts/session-transcript-consumers'
+import { hanIndexText } from './session-search-cjk'
 import { identifierShadowText } from './session-search-identifier-split'
-
-const CHUNK_TARGET_CHARS = 8000
-
-// Folded diacritics remain inside tokens; see sqlite3Fts5UnicodeIsdiacritic in fts5_unicode2.c.
-const FOLDED_DIACRITIC =
-  /[\u0300-\u0304\u0306-\u030c\u030f\u0311\u031b\u0323-\u0328\u032d-\u032e\u0330-\u0331]/
-const TOKEN_BOUNDARY = /[^\p{L}\p{N}\p{Co}_.\-/+\uD800-\uDFFF]/u
-
-function lastTokenBoundaryEnd(text: string, floor: number, end: number): number {
-  for (let at = end - 1; at >= floor; at--) {
-    if (TOKEN_BOUNDARY.test(text[at]!) && !FOLDED_DIACRITIC.test(text[at]!)) {
-      return at + 1
-    }
-  }
-  return -1
-}
-
-/** Prefer token boundaries; phrases spanning separate FTS rows cannot match. */
-function* textChunks(text: string): Generator<string> {
-  if (text.length <= CHUNK_TARGET_CHARS) {
-    yield text
-    return
-  }
-  let start = 0
-  while (start < text.length) {
-    let end = Math.min(text.length, start + CHUNK_TARGET_CHARS)
-    if (end < text.length) {
-      // Search only the latter half to avoid tiny chunks; hard-cut if no boundary exists there.
-      const split = lastTokenBoundaryEnd(text, start + CHUNK_TARGET_CHARS / 2, end)
-      if (split > start) {
-        end = split
-      }
-    }
-    yield text.slice(start, end)
-    start = end
-  }
-}
-
-/** Chunk conversation text for FTS ranking; tool output is not indexed. */
-export function* searchMessageRows(
-  messages: Iterable<TranscriptMessage>
-): Generator<TranscriptMessage> {
-  for (const message of messages) {
-    if (message.role === 'tool') {
-      continue
-    }
-    for (const text of textChunks(message.text)) {
-      yield { ...message, text }
-    }
-  }
-}
+import type { SessionSearchMessageRow } from './session-search-message-chunks'
 
 type InsertMessageStatements = {
+  insertHan: ReturnType<SyncDatabase['prepare']>
   insertMessage: ReturnType<SyncDatabase['prepare']>
   insertFts: ReturnType<SyncDatabase['prepare']>
 }
@@ -68,17 +20,52 @@ type DeleteMessageStatements = {
 const insertStatementsByDb = new WeakMap<SyncDatabase, InsertMessageStatements>()
 const deleteStatementsByDb = new WeakMap<SyncDatabase, DeleteMessageStatements>()
 
+/** One reverse seek in messages_session per transaction. Never infer a number from chunk counts. */
+export function insertSearchMessageRows(
+  db: SyncDatabase,
+  sessionId: number,
+  rows: Iterable<SessionSearchMessageRow>
+): number {
+  const previous = db
+    .prepare(
+      'SELECT message_number FROM messages WHERE session_row_id = ? ORDER BY id DESC LIMIT 1'
+    )
+    .get(sessionId)
+  // Only a genuinely empty session starts at zero. An unnumbered prefix stays unknown.
+  const last = previous === undefined ? 0 : previous.message_number
+  let messageNumber = typeof last === 'number' && Number.isSafeInteger(last) ? last : null
+  let inserted = 0
+  for (const row of rows) {
+    if (row.role !== 'user' && row.role !== 'assistant') {
+      continue
+    }
+    if (messageNumber !== null && row.startsMessage) {
+      messageNumber++
+    } else if (messageNumber === 0) {
+      // A continuation without its first chunk cannot establish an ordinal.
+      messageNumber = null
+    }
+    insertSearchMessage(db, sessionId, row, messageNumber)
+    inserted++
+  }
+  return inserted
+}
+
 /** Insert metadata and FTS content together in the caller’s transaction. */
 export function insertSearchMessage(
   db: SyncDatabase,
   sessionId: number,
-  message: TranscriptMessage
+  message: TranscriptMessage,
+  messageNumber: number | null = null
 ): void {
   let stmts = insertStatementsByDb.get(db)
   if (!stmts) {
     stmts = {
+      insertHan: db.prepare(
+        'INSERT INTO messages_han(rowid,user_text,assistant_text) VALUES (?,?,?)'
+      ),
       insertMessage: db.prepare(
-        'INSERT INTO messages(session_row_id, role, ts, text_truncated) VALUES (?, ?, ?, ?)'
+        'INSERT INTO messages(session_row_id, role, ts, text_truncated, message_number) VALUES (?, ?, ?, ?, ?)'
       ),
       insertFts: db.prepare(
         'INSERT INTO messages_fts(rowid,user_text,assistant_text,tool_text,identifiers) VALUES (?,?,?,?,?)'
@@ -91,12 +78,17 @@ export function insertSearchMessage(
     sessionId,
     message.role,
     message.timestamp,
-    message.textTruncated ? 1 : 0
+    message.textTruncated ? 1 : 0,
+    messageNumber
   ).lastInsertRowid
   const user = message.role === 'user' ? text : ''
   const assistant = message.role === 'assistant' ? text : ''
   const tool = message.role === 'tool' ? text : ''
   stmts.insertFts.run(id, user, assistant, tool, identifierShadowText(text))
+  const han = hanIndexText(user || assistant)
+  if (han) {
+    stmts.insertHan.run(id, user ? han : '', assistant ? han : '')
+  }
 }
 
 /** Delete matching metadata and FTS rows in the caller’s transaction; limit retention work per step. */

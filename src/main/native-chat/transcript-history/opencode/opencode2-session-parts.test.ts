@@ -123,7 +123,7 @@ it('reads 2.4 session_part rows exactly as 2.3 inline parts, and never shows sys
   expect(readPage(await writeSession('2.4'))).toEqual(EXPECTED_PAGE)
 })
 
-it('gives Session History the same assistant text from both shapes', async () => {
+it('captures only the visible assistant reply for search from both shapes', async () => {
   for (const shape of ['2.3', '2.4'] as const) {
     const { messages } = await captureOpenCode2SqliteSession({
       dbPath: await writeSession(shape),
@@ -132,7 +132,7 @@ it('gives Session History the same assistant text from both shapes', async () =>
     })
     expect(messages.map(({ role, text }) => ({ role, text }))).toEqual([
       { role: 'user', text: 'What is in notes.txt?' },
-      { role: 'assistant', text: 'Looking at the file.\nIt says hello world.' },
+      { role: 'assistant', text: 'It says hello world.' },
       { role: 'tool', text: 'read: notes.txt' },
       { role: 'tool', text: 'hello world' }
     ])
@@ -175,7 +175,7 @@ it('leaves a reply whose parts pass the 2 MB row cap out of Session History', as
   })
   expect(messages.map(({ role, text }) => ({ role, text }))).toEqual([
     { role: 'user', text: 'What is in notes.txt?' },
-    { role: 'assistant', text: 'Looking at the file.\nIt says hello world.' },
+    { role: 'assistant', text: 'It says hello world.' },
     { role: 'tool', text: 'read: notes.txt' },
     { role: 'tool', text: 'hello world' }
   ])
@@ -201,7 +201,7 @@ it('leaves an inline 2.3 reply past the 2 MB row cap out of Session History', as
   })
   expect(messages.map(({ role, text }) => ({ role, text }))).toEqual([
     { role: 'user', text: 'What is in notes.txt?' },
-    { role: 'assistant', text: 'Looking at the file.\nIt says hello world.' },
+    { role: 'assistant', text: 'It says hello world.' },
     { role: 'tool', text: 'read: notes.txt' },
     { role: 'tool', text: 'hello world' }
   ])

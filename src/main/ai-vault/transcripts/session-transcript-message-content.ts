@@ -68,7 +68,8 @@ export function transcriptMessagesFromDecodedMessage(
       pushMessage(messages, 'tool', toolCallTextFromDecoded(block), decoded.timestamp)
     } else if (block.kind === 'tool_result') {
       pushMessage(messages, 'tool', toolResultText(block.textParts), decoded.timestamp)
-    } else {
+    } else if (block.kind === 'text') {
+      // Exclude reasoning before joining so it cannot enter the index or crowd out the reply.
       textParts.push(block.text)
     }
   }

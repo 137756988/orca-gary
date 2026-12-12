@@ -1,6 +1,6 @@
 import type { AiVaultAgent } from '../../../shared/ai-vault/contracts/ai-vault-types'
 import { isCollapsibleContentHash } from '../storage/session-search-content-hash'
-import type { SessionSearchSort } from './session-search-engine-types'
+import type { SessionSearchHit, SessionSearchSort } from './session-search-engine-types'
 
 const LENGTH_PRIOR = 0.02
 
@@ -24,6 +24,7 @@ export type MessageRow = {
   rowid: number
   score: number
   session_row_id: number
+  messageNumber?: number
   role: string
   ts: string | null
 }
@@ -34,6 +35,33 @@ export type RankedSession = {
   message: MessageRow | null
   score: number
   duplicateCount: number
+}
+
+/** One CLI source in transcript order. A long message may contribute several matching FTS rows. */
+export function rankedMessageExcerpts(
+  sessions: readonly SessionRow[],
+  rows: readonly MessageRow[]
+): RankedSession[] {
+  const [session] = sessions
+  if (!session || sessions.length !== 1) {
+    return []
+  }
+  const matches = new Map<number, RankedSession>()
+  for (const message of rows) {
+    const number = message.messageNumber
+    if (
+      !number ||
+      message.session_row_id !== session.id ||
+      (message.role !== 'user' && message.role !== 'assistant')
+    ) {
+      continue
+    }
+    const previous = matches.get(number)?.message
+    if (!previous || message.rowid < previous.rowid) {
+      matches.set(number, { session, message, score: message.score, duplicateCount: 1 })
+    }
+  }
+  return [...matches].sort(([a], [b]) => a - b).map(([, hit]) => hit)
 }
 
 /** `titleMatch`: matched by its title or name; relevance lists these before message-only hits. */
@@ -117,4 +145,21 @@ function isNewer(entry: RankedSession, best: RankedSession): boolean {
   }
   const order = (entry.session.updated_at ?? '').localeCompare(best.session.updated_at ?? '')
   return order === 0 ? entry.score > best.score : order > 0
+}
+
+export function sessionFields(
+  session: SessionRow
+): Omit<SessionSearchHit, 'score' | 'evidence' | 'source' | 'duplicateCount'> {
+  return {
+    agent: session.agent,
+    sessionId: session.session_id,
+    filePath: session.file_path,
+    codexHome: session.codex_home,
+    title: session.title,
+    cwd: session.cwd,
+    branch: session.branch,
+    updatedAt: session.updated_at,
+    messageCount: session.message_count,
+    resumeCommand: session.resume_command
+  }
 }

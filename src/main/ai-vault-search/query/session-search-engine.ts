@@ -25,9 +25,10 @@ import {
 } from '../storage/session-search-index-generation'
 import {
   rankSessionHits,
+  rankedMessageExcerpts,
   type MessageRow,
-  type RankedSession,
-  type SessionRow
+  sessionFields,
+  type RankedSession
 } from './session-search-hit-ranking'
 import {
   decodeSessionSearchCursor,
@@ -121,15 +122,18 @@ export class SessionSearchEngine {
     }
     // Reject invalid cursors before paying for retrieval.
     const pageKey = sessionSearchPageKey(request)
-    const frozen = request.cursor
-      ? decodeRankedSessionSearchCursor(
-          request.cursor,
-          generation,
-          readIndexContentRevision(this.db, generation),
-          pageKey,
-          incarnation
-        )
-      : null
+    // A ranked cursor is one row per session. Per-message pages use the generation-fenced offset.
+    const messagesOnly = !!request.filters?.messagesFor
+    const frozen =
+      request.cursor && !messagesOnly
+        ? decodeRankedSessionSearchCursor(
+            request.cursor,
+            generation,
+            readIndexContentRevision(this.db, generation),
+            pageKey,
+            incarnation
+          )
+        : null
     if (frozen) {
       const limit = resolveSessionSearchLimit(request.limit)
       const page = this.retrieval.hydrate(
@@ -145,7 +149,9 @@ export class SessionSearchEngine {
     const plan = planSessionSearchQuery(split.text)
     const { ranked, retrieved, incomplete } =
       plan.terms.length === 0
-        ? this.operatorOnly(split, retrievalScope)
+        ? messagesOnly
+          ? { ranked: [], retrieved: null, incomplete: false }
+          : this.operatorOnly(split, retrievalScope)
         : this.text(plan, retrievalScope, sort, request)
 
     const limit = resolveSessionSearchLimit(request.limit)
@@ -178,7 +184,7 @@ export class SessionSearchEngine {
       scope,
       limit,
       startedAt,
-      !!request.cursor
+      messagesOnly || !!request.cursor
     )
   }
 
@@ -236,6 +242,10 @@ export class SessionSearchEngine {
     request: SessionSearchRequest
   ): RankedPage {
     const retrieved = this.retrieval.run(plan, scope)
+    if (request.filters?.messagesFor) {
+      const ranked = rankedMessageExcerpts(retrieved.sessions, retrieved.rows)
+      return { ranked, retrieved, incomplete: retrieved.incomplete }
+    }
     const titled = sessionsMatchedByTitle(this.db, request, scope, retrieved.sessions)
     const best = new Map<number, MessageRow>()
     for (const row of retrieved.rows) {
@@ -288,6 +298,7 @@ export class SessionSearchEngine {
       evidence: message
         ? {
             role: message.role as TranscriptMessageRole,
+            ...(message.messageNumber ? { messageNumber: message.messageNumber } : {}),
             timestamp: message.ts,
             snippet: snippet.text,
             ...(snippet.truncated ? { snippetTruncated: true } : {})
@@ -307,21 +318,4 @@ function operatorPredicate(split: AiVaultSearchQuerySplit): RetrievalScope['matc
       { cwd: session.cwd, filePath: session.file_path },
       { repoTerms: split.repoTerms, pathTerms: split.pathTerms }
     )
-}
-
-function sessionFields(
-  session: SessionRow
-): Omit<SessionSearchHit, 'score' | 'evidence' | 'source' | 'duplicateCount'> {
-  return {
-    agent: session.agent,
-    sessionId: session.session_id,
-    filePath: session.file_path,
-    codexHome: session.codex_home,
-    title: session.title,
-    cwd: session.cwd,
-    branch: session.branch,
-    updatedAt: session.updated_at,
-    messageCount: session.message_count,
-    resumeCommand: session.resume_command
-  }
 }

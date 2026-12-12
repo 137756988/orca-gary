@@ -1090,6 +1090,26 @@
     }
   },
   "sessionSearch": {
+    "messages": {
+      "title": "Mensagens encontradas",
+      "loading": "Buscando mensagens…",
+      "empty": "Nenhuma mensagem encontrada neste chat.",
+      "unsupported": "A busca de mensagens não está disponível neste chat.",
+      "changed": "Este chat mudou. Atualize os resultados.",
+      "error": "Não foi possível carregar as mensagens encontradas.",
+      "retry": "Tentar novamente",
+      "more": "Mostrar mais mensagens",
+      "open": "Abrir no chat",
+      "occurrences": "{{count}} ocorrências",
+      "previous": "Ocorrência anterior",
+      "next": "Próxima ocorrência",
+      "staleTarget": "Esta mensagem mudou. Faça uma nova busca para localizá-la.",
+      "indexed": "Mensagem indexada nº {{number}}",
+      "showMatches": "Mostrar mensagens encontradas",
+      "indexedTitle": "Trechos encontrados",
+      "moreExcerpts": "Pode haver mais resultados. Refine sua busca.",
+      "chooseTerm": "Localizar neste chat"
+    },
     "panel": {
       "loadMore": "Carregar mais resultados",
       "indexedHistory": "Histórico indexado · melhores resultados",

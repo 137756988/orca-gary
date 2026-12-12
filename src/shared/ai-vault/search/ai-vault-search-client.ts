@@ -37,6 +37,9 @@ export function createSessionSearchClient(
   return {
     searchSessions: async (request) => {
       const parsed = AiVaultSearchRequestSchema.parse(request)
+      if (parsed.filters?.messagesFor && transport !== 'ipc') {
+        return { kind: 'unavailable', reason: 'scope-unknown' }
+      }
       let hostRequest = parsed
       let raw: unknown
       try {

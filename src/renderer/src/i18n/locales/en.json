@@ -27368,6 +27368,26 @@
     }
   },
   "sessionSearch": {
+    "messages": {
+      "title": "Matching messages",
+      "loading": "Searching messages…",
+      "empty": "No matching messages in this chat.",
+      "unsupported": "Message search is unavailable for this chat.",
+      "changed": "This chat changed. Refresh the matches.",
+      "error": "Could not load matching messages.",
+      "retry": "Retry",
+      "more": "Show more messages",
+      "open": "Open in chat",
+      "occurrences": "{{count}} matches",
+      "previous": "Previous match",
+      "next": "Next match",
+      "staleTarget": "This message changed. Search again to locate it.",
+      "indexed": "Indexed message {{number}}",
+      "showMatches": "Show matching messages",
+      "indexedTitle": "Matching excerpts",
+      "moreExcerpts": "More matches may be available. Narrow your search.",
+      "chooseTerm": "Find in this chat"
+    },
     "panel": {
       "loadMore": "Load more matches",
       "indexedHistory": "Indexed history",

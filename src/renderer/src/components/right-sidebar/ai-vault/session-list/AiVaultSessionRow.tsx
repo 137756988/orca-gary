@@ -36,6 +36,7 @@ import {
 import type { AgentDotState } from '@/components/agent/status/AgentStateDot'
 import type { AiVaultSearchHit } from '../../../../../../shared/ai-vault/search/ai-vault-search-types'
 import { AiVaultSearchEvidence } from '../search/AiVaultSearchEvidence'
+import { AiVaultSearchMessages, hasLocalMessageEvidence } from '../search/AiVaultSearchMessages'
 import { useAiVaultSessionDisplayTitle } from './use-ai-vault-session-display-title'
 import { ForkMarkedName } from '@/components/native-chat/fork/ForkMarkedName'
 import type { AiVaultOriginalPaneTarget } from '../session-actions/ai-vault-original-pane'
@@ -73,6 +74,7 @@ export function VaultSessionRow({
   onRevealArtifacts,
   onRequestDelete,
   searchHit,
+  messageQuery,
   sourceHostLabel,
   onPick
 }: {
@@ -108,6 +110,7 @@ export function VaultSessionRow({
   onRevealArtifacts?: () => void
   onRequestDelete?: (session: AiVaultSession) => void
   searchHit?: AiVaultSearchHit
+  messageQuery?: string
   /** The host a search hit came from, set when hits span several hosts. */
   sourceHostLabel?: string
   /** Set in `/resume`'s picker: a click resumes the row, and the row offers no other action. */
@@ -141,9 +144,13 @@ export function VaultSessionRow({
         )
   const requestDelete = (): void => onRequestDelete?.(session)
   const draggable = !resumeDisabled && !onPick
+  const hasMessages =
+    !!messageQuery && !onPick && searchHit && hasLocalMessageEvidence(session, searchHit)
   const detailsTooltip = detailsExpanded
     ? t('auto.components.right.sidebar.AiVaultSessionRow.hideDetails', 'Hide Details')
-    : t('auto.components.right.sidebar.AiVaultSessionRow.showDetails', 'Show Details')
+    : hasMessages
+      ? t('sessionSearch.messages.showMatches', 'Show matching messages')
+      : t('auto.components.right.sidebar.AiVaultSessionRow.showDetails', 'Show Details')
   const startResumeDrag = useCallback(
     (event: React.DragEvent<HTMLElement>): void => {
       event.stopPropagation()
@@ -270,6 +277,14 @@ export function VaultSessionRow({
         vaultScope={vaultScope}
         sourceHostLabel={sourceHostLabel}
       />
+      {detailsExpanded && hasMessages && searchHit && messageQuery ? (
+        <AiVaultSearchMessages
+          key={JSON.stringify([session.id, messageQuery])}
+          query={messageQuery}
+          session={session}
+          hit={searchHit}
+        />
+      ) : null}
       {detailsExpanded ? (
         <SessionInlineDetails
           id={detailsId}

@@ -1,4 +1,10 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
+import {
+  usePendingChatFind,
+  staleChatFindTarget,
+  takeChatFindTarget
+} from '@/lib/agent-session/open/native-chat-find-target'
+import type { NativeChatFind } from './use-native-chat-find'
 import { waitForPromiseWithSignal } from '../../../../../../shared/concurrency/abort-signal-reason'
 import type { AgentJournalRenderItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type {
@@ -34,9 +40,19 @@ async function findLocally(params: unknown, signal: AbortSignal): Promise<Native
 
 /** Find over a structured chat's stored history, on the host that keeps its journal. */
 export function useStructuredNativeChatHostFind(
-  target: RuntimeClientTarget,
-  sessionId: string,
+  {
+    target,
+    sessionId,
+    isVisible,
+    isFocusedGroup
+  }: {
+    target: RuntimeClientTarget
+    sessionId: string
+    isVisible: boolean
+    isFocusedGroup: boolean
+  },
   chat: {
+    epoch: string | null
     journalItems: readonly AgentJournalRenderItem[]
     liveJournalItems: readonly AgentJournalRenderItem[]
     historyWindow: {
@@ -44,12 +60,35 @@ export function useStructuredNativeChatHostFind(
       returnToLive: () => void
     }
   },
-  isFindOpen: boolean
+  find: NativeChatFind,
+  ready: boolean
 ): NativeChatHostFind {
+  const { isOpen, open, setQuery } = find
+  const { epoch } = chat
+  const requested = usePendingChatFind(({ target: hit }) =>
+    isVisible && isFocusedGroup && ready && target.kind === 'local' && hit?.sessionId === sessionId
+      ? hit
+      : undefined
+  )
+  useEffect(() => {
+    if (!requested || epoch === null || !open) {
+      return
+    }
+    if (epoch !== requested.epoch) {
+      if (takeChatFindTarget(requested)) {
+        staleChatFindTarget()
+      }
+      return
+    }
+    if (usePendingChatFind.getState().target === requested) {
+      setQuery(requested.query)
+      open(null)
+    }
+  }, [epoch, open, requested, setQuery])
   // Connection lifecycle owns host status; read it only while Find is open so mounted chats issue no probes.
   const foldSearchVariants =
     useStructuredAgentSessionHostCapabilityState(
-      isFindOpen ? target : null,
+      isOpen ? target : null,
       AGENT_SESSION_FIND_SEARCH_VARIANTS_RUNTIME_CAPABILITY,
       true
     ) === 'supported'
@@ -70,7 +109,16 @@ export function useStructuredNativeChatHostFind(
   const { journalItems: items, liveJournalItems: liveItems } = chat
   const { open: openAt, returnToLive } = chat.historyWindow
   return useMemo(
-    () => ({ search, foldSearchVariants, items, liveItems, openAt, returnToLive }),
-    [foldSearchVariants, items, liveItems, openAt, returnToLive, search]
+    () => ({
+      search,
+      foldSearchVariants,
+      items,
+      liveItems,
+      openAt,
+      returnToLive,
+      epoch,
+      target: epoch === requested?.epoch ? requested : undefined
+    }),
+    [foldSearchVariants, items, liveItems, openAt, returnToLive, search, requested, epoch]
   )
 }

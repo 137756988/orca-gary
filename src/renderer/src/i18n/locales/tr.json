@@ -27346,6 +27346,26 @@
     }
   },
   "sessionSearch": {
+    "messages": {
+      "title": "Eşleşen mesajlar",
+      "loading": "Mesajlar aranıyor…",
+      "empty": "Bu sohbette eşleşen mesaj yok.",
+      "unsupported": "Bu sohbette mesaj araması kullanılamıyor.",
+      "changed": "Sohbet içeriği değişti. Sonuçları yenileyin.",
+      "error": "Eşleşen mesajlar yüklenemedi.",
+      "retry": "Yeniden dene",
+      "more": "Daha fazla mesaj göster",
+      "open": "Sohbette aç",
+      "occurrences": "{{count}} eşleşme",
+      "previous": "Önceki eşleşme",
+      "next": "Sonraki eşleşme",
+      "staleTarget": "Bu mesaj değişti. Mesajı bulmak için tekrar arayın.",
+      "indexed": "Dizine eklenen {{number}}. mesaj",
+      "showMatches": "Eşleşen mesajları göster",
+      "indexedTitle": "Eşleşen alıntılar",
+      "moreExcerpts": "Başka eşleşmeler de olabilir. Aramanızı daraltın.",
+      "chooseTerm": "Bu sohbette bul"
+    },
     "panel": {
       "loadMore": "Daha fazla eşleşme yükle",
       "indexedHistory": "Dizinlenmiş geçmiş",

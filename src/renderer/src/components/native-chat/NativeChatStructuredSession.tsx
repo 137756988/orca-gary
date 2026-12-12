@@ -171,10 +171,10 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     ...paneCommands
   })
   const hostFind = useStructuredNativeChatHostFind(
-    props.target,
-    props.sessionId,
+    props,
     controller,
-    surface.find.isOpen
+    surface.find,
+    viewState.kind === 'ready'
   )
   const forks = useNativeChatPaneFork(activeProps, controller, ownerWorktreeId)
   const harnessSwitch = useNativeChatHarnessSwitch({

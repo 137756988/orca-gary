@@ -2,7 +2,6 @@ import { setImmediate as yieldToEventLoop } from 'node:timers/promises'
 import type SyncDatabase from '../../sqlite/sync-database'
 import type { SessionFileCandidate } from '../../ai-vault/session-scanner-types'
 import type {
-  TranscriptMessage,
   TranscriptReadOutcome,
   TranscriptSessionIdentity
 } from '../../ai-vault/transcripts/session-transcript-consumers'
@@ -26,7 +25,8 @@ import {
   type SessionSearchDeferredCommitScheduler,
   type SessionSearchFileWrite
 } from './session-search-deferred-commit'
-import { deleteSearchMessages, searchMessageRows } from './session-search-message-rows'
+import { deleteSearchMessages } from './session-search-message-rows'
+import { searchMessageRows, type SessionSearchMessageRow } from './session-search-message-chunks'
 import { recordSessionSearchDeletedRows } from './session-search-index-compaction'
 
 export {
@@ -197,7 +197,7 @@ export class SessionSearchIndexWriter {
     const write = (
       outcome: TranscriptReadOutcome | null,
       named: TranscriptSessionIdentity | null,
-      rows?: Iterable<TranscriptMessage>
+      rows?: Iterable<SessionSearchMessageRow>
     ): boolean => {
       const next = commitSessionSearchBatchTransaction({
         db,
@@ -229,7 +229,7 @@ export class SessionSearchIndexWriter {
     }
 
     let yieldNeeded = false
-    const stage = (rows: Iterable<TranscriptMessage>): void => {
+    const stage = (rows: Iterable<SessionSearchMessageRow>): void => {
       if (released || fenced || this.closed) {
         discard()
         return

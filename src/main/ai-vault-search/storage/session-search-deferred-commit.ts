@@ -13,7 +13,8 @@ import type {
   SessionSearchFileCursor,
   SessionSearchFileRecords
 } from './session-search-file-records'
-import { insertSearchMessage } from './session-search-message-rows'
+import { insertSearchMessageRows } from './session-search-message-rows'
+import type { SessionSearchMessageRow } from './session-search-message-chunks'
 import type { SessionSearchWriteBuffer } from './session-search-write-buffer'
 
 /** Chunk named reads at this decoded-text threshold; anonymous reads spill before atomic publication. */
@@ -27,7 +28,7 @@ export type SessionSearchFileWrite = {
   failed?(): boolean
   cancelled?(): boolean
   drain?(): Promise<void>
-  addPrepared?(rows: Iterable<TranscriptMessage>, hash: SessionContentHash): void
+  addPrepared?(rows: Iterable<SessionSearchMessageRow>, hash: SessionContentHash): void
   /** Atomically publish final rows, metadata, and cursor; return false if the source changed meanwhile. */
   commit(outcome: TranscriptReadOutcome): boolean
   /** Ends an incomplete or failed read without publishing its buffered rows. */
@@ -55,7 +56,7 @@ export function applySessionSearchBatchRows(args: {
   hash: SessionContentHash
   outcome: TranscriptReadOutcome | null
   named: TranscriptSessionIdentity | null
-  rows: Iterable<TranscriptMessage>
+  rows: Iterable<SessionSearchMessageRow>
   unindexedPrefix: boolean
   dropSession: (sessionRowId: number | null) => number
 }): number {
@@ -98,11 +99,7 @@ export function applySessionSearchBatchRows(args: {
     }
     state.replaced = true
   }
-  let inserted = 0
-  for (const row of args.rows) {
-    insertSearchMessage(db, state.session, row)
-    inserted++
-  }
+  const inserted = insertSearchMessageRows(db, state.session, args.rows)
   if (decoded) {
     records.updateSession(preserveCwd(decoded), state.session, hash)
   } else if (named) {
@@ -127,7 +124,7 @@ export function commitSessionSearchBatchTransaction(args: {
   hash: SessionContentHash
   outcome: TranscriptReadOutcome | null
   named: TranscriptSessionIdentity | null
-  rows: Iterable<TranscriptMessage>
+  rows: Iterable<SessionSearchMessageRow>
   isCurrent: () => boolean
   onFenced: () => void
   onMessagesChanged: (delta: number) => void
@@ -187,7 +184,7 @@ export function runDeferredSessionSearchCommit(args: {
   writeSlice: (
     outcome: TranscriptReadOutcome | null,
     provisional: TranscriptSessionIdentity | null,
-    rows: readonly TranscriptMessage[]
+    rows: readonly SessionSearchMessageRow[]
   ) => boolean
   release: () => void
 }): Promise<boolean> {

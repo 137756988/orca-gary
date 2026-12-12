@@ -12,7 +12,7 @@ import { TEXT_TASK_PROMPT_OPENINGS } from '../../../shared/text-generation/text-
 // Cache transcript content verbatim; outbound snippet policy belongs at the transport boundary.
 
 // Bump to discard and rebuild this transcript-derived cache.
-export const SESSION_SEARCH_SCHEMA_VERSION = 8
+export const SESSION_SEARCH_SCHEMA_VERSION = 9
 
 // Keep paths and C++ intact; omit # so #123 also matches 123.
 const TOKENIZER = `tokenize="unicode61 tokenchars '_.-/+'"`
@@ -65,6 +65,8 @@ CREATE TABLE IF NOT EXISTS messages(
   session_row_id INTEGER NOT NULL,
   role TEXT NOT NULL,
   ts TEXT,
+  -- One-based among indexed conversation messages. Chunks share a number, unknown is NULL.
+  message_number INTEGER CHECK (message_number > 0),
   text_truncated INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS messages_session ON messages(session_row_id);
@@ -72,6 +74,13 @@ CREATE INDEX IF NOT EXISTS messages_session ON messages(session_row_id);
 CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
   user_text, assistant_text, tool_text, identifiers, ${TOKENIZER}, detail=full
 );
+-- Only positions for rows with Han phrases. The original text stays in messages_fts.
+CREATE VIRTUAL TABLE IF NOT EXISTS messages_han USING fts5(
+  user_text, assistant_text, tokenize='ascii', content='', contentless_delete=1
+);
+CREATE TRIGGER IF NOT EXISTS search_han_delete AFTER DELETE ON messages BEGIN
+  DELETE FROM messages_han WHERE rowid = OLD.id;
+END;
 `
 // Reread transcripts indexed before a parser fix once, without a schema bump. A partial cursor
 // forces a whole read without counting as due, so unreachable roots cannot hold the index in
