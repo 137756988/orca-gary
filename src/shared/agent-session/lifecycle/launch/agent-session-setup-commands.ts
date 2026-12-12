@@ -180,6 +180,9 @@ export function agentSessionSignInCommand(
     return null
   }
   const head = resolveSignInOverrideHead(options)
+  if (entry.agent === 'qoder' && !options.commandOverride?.trim() && options.shell) {
+    return qoderSignInCommand(options.shell)
+  }
   if (entry.agent === 'claude' && options.account === 'system') {
     return options.shell === null ? null : claudeSystemSignInCommand(options.shell ?? 'posix', head)
   }
@@ -212,9 +215,23 @@ export function agentSessionSignInDisplayCommand(
   if (argv.length === 0) {
     return null
   }
+  if (entry.agent === 'qoder' && !options.commandOverride?.trim() && options.shell) {
+    return 'qodercli login / qoder login'
+  }
   const head = resolveSignInOverrideHead(options)
   const effectiveHead = isStockSignInProgramOnly(head, argv[0], options.shell) ? null : head
   return effectiveHead ? [...effectiveHead, ...argv.slice(1)].join(' ') : argv.join(' ')
+}
+
+// Choose the executable in the terminal's PATH before login. A failed login must never start another.
+function qoderSignInCommand(shell: AgentStartupShell): string {
+  if (shell === 'powershell') {
+    return '& ($(if ($c = Get-Command qodercli -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1) { $c } else { Get-Command qoder -CommandType Application -ErrorAction Stop | Select-Object -First 1 })).Source login'
+  }
+  if (shell === 'cmd') {
+    return '"%SystemRoot%\\System32\\where.exe" $PATH:qodercli >nul 2>&1 & if errorlevel 1 (qoder login) else (qodercli login)'
+  }
+  return "sh -c 'if command -v qodercli >/dev/null 2>&1; then exec qodercli login; else exec qoder login; fi'"
 }
 
 function signInStockArgv(

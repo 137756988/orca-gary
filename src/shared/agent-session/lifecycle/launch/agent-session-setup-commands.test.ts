@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -122,6 +130,43 @@ describe('sign-in honors the Command setting', () => {
       `${psBareLookup('my-claude')} --verbose auth login }`
     )
   })
+
+  it.skipIf(process.platform === 'win32')(
+    'picks one Qoder executable before login and never retries a failed login against the alias',
+    () => {
+      const bin = mkdtempSync(join(tmpdir(), 'orca-qoder-login-'))
+      try {
+        const log = join(bin, 'commands')
+        symlinkSync('/bin/sh', join(bin, 'sh'))
+        symlinkSync('/usr/bin/env', join(bin, 'env'))
+        const run = (override?: string) =>
+          execFileSync('/bin/sh', ['-c', signIn('qoder', override, 'posix')!], {
+            env: { HOME: bin, PATH: bin, LOG: log }
+          })
+        const install = (name: string, code: number) =>
+          writeFileSync(
+            join(bin, name),
+            `#!/bin/sh\nprintf "%s %s\\n" "$0" "$*" >> "$LOG"\nexit ${code}`,
+            {
+              mode: 0o755
+            }
+          )
+        install('qoder', 0)
+        run()
+        install('qodercli', 7)
+        expect(() => run()).toThrow()
+        run('qoder --debug')
+        expect(readFileSync(log, 'utf8').split('\n')).toEqual([
+          `${bin}/qoder login`,
+          `${bin}/qodercli login`,
+          `${bin}/qoder --debug login`,
+          ''
+        ])
+      } finally {
+        rmSync(bin, { recursive: true, force: true })
+      }
+    }
+  )
 
   // Why real shells: the line must reach the configured external executable past builtins, keywords and functions.
   it.skipIf(process.platform === 'win32')(
