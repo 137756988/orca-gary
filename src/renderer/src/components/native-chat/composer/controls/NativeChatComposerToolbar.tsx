@@ -41,6 +41,10 @@ export function NativeChatComposerToolbar({
       return
     }
     const nodes = Array.from(bar.querySelectorAll<HTMLElement>('[data-composer-control]'))
+    const supplement = bar.querySelector<HTMLElement>('[data-composer-supplement]')
+    if (supplement) {
+      supplement.hidden = open
+    }
     bar.dataset.terminal = 'false'
     const widths = new Map<string, number>()
     const gap = (element: Element | null): number =>
@@ -73,8 +77,17 @@ export function NativeChatComposerToolbar({
         widths.set(node.dataset.composerControl!, node.getBoundingClientRect().width)
       }
       next = { compact, hidden: open ? [...menuControls.current] : [], terminal: false }
-      if (required(next.hidden) <= bar.clientWidth) {
+      const fullWidth = required(next.hidden)
+      if (fullWidth <= bar.clientWidth) {
         break
+      }
+      // Drop the optional readout before collapsing the model name and other labels.
+      if (!compact && supplement) {
+        const width = supplement.getBoundingClientRect().width
+        supplement.hidden = true
+        if (fullWidth - width <= bar.clientWidth) {
+          break
+        }
       }
       if (compact) {
         const active = nodes.find((node) => node.querySelector('[aria-expanded="true"]'))?.dataset

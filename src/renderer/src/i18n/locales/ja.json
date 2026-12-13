@@ -22788,6 +22788,9 @@
         "orcaBrowserFailed": "Orca ブラウザで {{value0}} を開けませんでした"
       },
       "contextUsage": {
+        "cacheLabel": "キャッシュ {{rate}}",
+        "cacheTitle": "入力キャッシュヒット率",
+        "cacheDetail": "直近のリクエスト · 入力 {{input}} トークン中 {{read}} がヒット",
         "label": "コンテキスト {{used}} / {{window}} トークン、{{percent}}% 使用済み",
         "percentLabel": "コンテキストを {{percent}}% 使用",
         "title": "コンテキスト",
@@ -29476,6 +29479,7 @@
   },
   "stats": {
     "usageBreakdown": {
+      "cacheHitRate": "キャッシュヒット率 {{rate}}",
       "turns_one": "{{count}} ターン",
       "events_one": "{{count}} イベント",
       "sessions_one": "{{count}} セッション",

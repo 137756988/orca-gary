@@ -4,6 +4,7 @@ import type {
   CodexUsageSessionRow,
   CodexUsageSummary
 } from '../../../../shared/agent-usage/analytics/codex-usage-types'
+import { recordedCacheRate } from './usage-formatters'
 import { CodexUsageDailyChart } from './CodexUsageDailyChart'
 import { UsageBreakdownSection } from './UsageBreakdownSection'
 import { UsageRecentSessionsTable } from './UsageRecentSessionsTable'
@@ -36,6 +37,7 @@ export function CodexUsageDetails({
           topValue={summary?.topModel}
           rows={modelBreakdown.map((row) => ({
             key: row.key,
+            cacheRate: recordedCacheRate(row),
             label: row.label,
             tokens: row.totalTokens,
             sessions: row.sessions,

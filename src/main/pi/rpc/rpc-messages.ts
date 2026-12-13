@@ -152,6 +152,7 @@ export class PiRpcMessages {
       return []
     }
     if (event.type === 'message_start') {
+      this.context.beginResponse()
       this.active = ++this.ordinal
       this.activeStamp = this.stamp(timestamp)
       this.text.clear()

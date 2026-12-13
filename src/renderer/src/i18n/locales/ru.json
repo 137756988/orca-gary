@@ -24646,6 +24646,9 @@
         "orcaBrowserFailed": "Не удалось открыть {{value0}} в браузере Orca"
       },
       "contextUsage": {
+        "cacheLabel": "Кэш {{rate}}",
+        "cacheTitle": "Доля попаданий в кэш",
+        "cacheDetail": "Последний запрос · из кэша получено {{read}} из {{input}} входных токенов",
         "label": "Контекст: {{used}} из {{window}} токенов, использовано {{percent}}%",
         "title": "Контекст",
         "estimated": "Оценка по последнему ответу.",
@@ -30514,6 +30517,7 @@
   },
   "stats": {
     "usageBreakdown": {
+      "cacheHitRate": "Попадания в кэш {{rate}}",
       "turns_one": "{{count}} ответ",
       "events_one": "{{count}} событие",
       "sessions_one": "{{count}} сессия",

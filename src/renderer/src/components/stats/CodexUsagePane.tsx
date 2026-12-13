@@ -11,7 +11,7 @@ import { CodexUsageDetails } from './CodexUsageDetails'
 import { ShareUsageButton } from './ShareUsageButton'
 import { StatCard } from './StatCard'
 import { UsageFilterRadioGroup, UsageTrackingPaneShell } from './UsageTrackingPaneShell'
-import { formatCost, formatTokens, formatUpdatedAt } from './usage-formatters'
+import { formatCost, formatTokens, formatUpdatedAt, recordedCacheRate } from './usage-formatters'
 import { unpricedCostLabel } from './unpriced-cost-label'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -54,6 +54,7 @@ export function CodexUsagePane(): React.JSX.Element {
   const failure = useAppStore((state) => state.codexUsageFailure)
   const failureMessage = usageFailureMessage(failure, t)
   const summary = useAppStore((state) => state.codexUsageSummary)
+  const cacheRate = recordedCacheRate(summary)
   const daily = useAppStore((state) => state.codexUsageDaily)
   const modelBreakdown = useAppStore((state) => state.codexUsageModelBreakdown)
   const projectBreakdown = useAppStore((state) => state.codexUsageProjectBreakdown)
@@ -190,7 +191,9 @@ export function CodexUsagePane(): React.JSX.Element {
           />
           <StatCard
             label={t('auto.components.stats.CodexUsagePane.a9ac0f423a', 'Cached input')}
-            value={formatTokens(summary?.cachedInputTokens ?? 0, intlLocale)}
+            value={[formatTokens(summary?.cachedInputTokens ?? 0, intlLocale), cacheRate]
+              .filter(Boolean)
+              .join(' · ')}
             icon={<DatabaseZap className="size-4" />}
           />
           <StatCard

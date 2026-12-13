@@ -23809,6 +23809,9 @@
         "orcaBrowserFailed": "{{value0}} konnte nicht im Orca-Browser geöffnet werden"
       },
       "contextUsage": {
+        "cacheLabel": "Cache {{rate}}",
+        "cacheTitle": "Cache-Trefferquote der Eingabe",
+        "cacheDetail": "Letzte Anfrage · {{read}} von {{input}} Eingabetokens aus dem Cache",
         "label": "Kontext: {{used}} von {{window}} Token, {{percent}} % genutzt",
         "percentLabel": "Kontext zu {{percent}} % genutzt",
         "title": "Kontext",
@@ -29719,6 +29722,7 @@
   },
   "stats": {
     "usageBreakdown": {
+      "cacheHitRate": "Cache-Trefferquote {{rate}}",
       "turns_one": "{{count}} Dialogschritt",
       "events_one": "{{count}} Ereignis",
       "sessions_one": "{{count}} Sitzung",

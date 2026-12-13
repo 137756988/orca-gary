@@ -23809,6 +23809,9 @@
         "orcaBrowserFailed": "{{value0}} Orca Tarayıcısında açılamadı"
       },
       "contextUsage": {
+        "cacheLabel": "Önbellek {{rate}}",
+        "cacheTitle": "Girdi önbelleği isabet oranı",
+        "cacheDetail": "Son istek · {{input}} girdi belirtecinin {{read}} kadarı önbellekten okundu",
         "label": "Bağlam: {{used}} / {{window}} token kullanıldı (%{{percent}})",
         "percentLabel": "Bağlamın %{{percent}} kadarı kullanıldı",
         "title": "Bağlam",
@@ -29397,6 +29400,7 @@
   },
   "stats": {
     "usageBreakdown": {
+      "cacheHitRate": "Önbellek isabet oranı {{rate}}",
       "turns_one": "{{count}} tur",
       "events_one": "{{count}} olay",
       "sessions_one": "{{count}} oturum",

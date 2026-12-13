@@ -8,6 +8,7 @@ export type UsageBreakdownRow = {
   tokens: number
   sessions: number
   eventsOrTurns: number
+  cacheRate?: string
   hasInferredPricing?: boolean
   estimatedCostUsd?: number | null
 }
@@ -77,6 +78,14 @@ export function UsageBreakdownSection({
             </div>
             <div className="text-xs text-muted-foreground">
               {usageRowCounts(row, eventsOrTurns, t)}
+              {row.cacheRate ? (
+                <span className="whitespace-nowrap tabular-nums">
+                  {' • '}
+                  {t('stats.usageBreakdown.cacheHitRate', 'Cache hit rate {{rate}}', {
+                    rate: row.cacheRate
+                  })}
+                </span>
+              ) : null}
               {row.hasInferredPricing
                 ? ` ${t('auto.components.stats.UsageBreakdownSection.247c93ca92', '• inferred pricing')}`
                 : ''}

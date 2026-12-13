@@ -1,16 +1,27 @@
 // Context facts replace their namesake on the open/newest turn; readers use the newest row carrying each part.
 
+import { reportedInputCache, type InputCacheUsage } from '../../agent-usage/analytics/input-cache'
+
 /** The API's accounting on one assistant response. */
 export type AgentSessionTokenUsage = {
   inputTokens: number
   cacheCreationInputTokens: number
   cacheReadInputTokens: number
+  /** Set only for an explicit, per-request breakdown. Some adapters fill missing counts with zero. */
+  cacheReadReported?: true
   outputTokens: number
 }
 
 /** Everything the model read on that request, which is what fills the window. */
 export function contextTokensFromUsage(usage: AgentSessionTokenUsage): number {
   return usage.inputTokens + usage.cacheCreationInputTokens + usage.cacheReadInputTokens
+}
+
+/** Here the provider splits uncached, cache creation and cache read inputs into disjoint counts. */
+export function inputCacheFromUsage(usage: AgentSessionTokenUsage): InputCacheUsage | undefined {
+  return usage.cacheReadReported
+    ? reportedInputCache(contextTokensFromUsage(usage), usage.cacheReadInputTokens)
+    : undefined
 }
 
 /** Longest model id a fact records; a longer one is not a model id. */
@@ -37,6 +48,7 @@ export type AgentSessionContextReport = {
   percentage: number
   /** Where the provider compacts on its own, when auto-compaction is on. */
   autoCompactAtTokens?: number
+  inputCache?: InputCacheUsage
   categories: AgentSessionContextUsageCategory[]
   capturedAt: number
 }
@@ -88,6 +100,7 @@ function sameContextUsed(
       left.usage.inputTokens === right.usage.inputTokens &&
       left.usage.cacheCreationInputTokens === right.usage.cacheCreationInputTokens &&
       left.usage.cacheReadInputTokens === right.usage.cacheReadInputTokens &&
+      left.usage.cacheReadReported === right.usage.cacheReadReported &&
       left.usage.outputTokens === right.usage.outputTokens
     )
   }
@@ -98,6 +111,8 @@ function sameContextUsed(
     return (
       left.model === right.model &&
       left.usedTokens === right.usedTokens &&
+      left.inputCache?.inputTokens === right.inputCache?.inputTokens &&
+      left.inputCache?.readTokens === right.inputCache?.readTokens &&
       left.windowTokens === right.windowTokens &&
       left.percentage === right.percentage &&
       left.autoCompactAtTokens === right.autoCompactAtTokens &&

@@ -22788,6 +22788,9 @@
         "orcaBrowserFailed": "Orca 브라우저에서 {{value0}}을(를) 열지 못했습니다"
       },
       "contextUsage": {
+        "cacheLabel": "캐시 {{rate}}",
+        "cacheTitle": "입력 캐시 적중률",
+        "cacheDetail": "최근 요청 · 입력 토큰 {{input}}개 중 {{read}}개 적중",
         "label": "컨텍스트 {{used}}/{{window}} 토큰, {{percent}}% 사용",
         "percentLabel": "컨텍스트 {{percent}}% 사용",
         "title": "컨텍스트",
@@ -29476,6 +29479,7 @@
   },
   "stats": {
     "usageBreakdown": {
+      "cacheHitRate": "캐시 적중률 {{rate}}",
       "turns_one": "{{count}}턴",
       "events_one": "이벤트 {{count}}개",
       "sessions_one": "세션 {{count}}개",

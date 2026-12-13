@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Progress } from '@/components/ui/progress'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { formatInputCacheRate } from '../../../../../shared/agent-usage/analytics/input-cache'
 import {
   contextUsageRingReadout,
   formatContextTokenCount,
@@ -101,7 +102,13 @@ export function NativeChatContextUsageRing({
   const t = useTranslate()
   const { filled, critical, tokens } = contextUsageRingReadout(usage)
   const percent = String(Math.round(usage.percentage * 10) / 10)
-  const label = tokens
+  const locale = useIntlLocale()
+  const cache = usage.inputCache
+  const rate = cache ? formatInputCacheRate(cache) : null
+  const cacheLabel = rate
+    ? t('components.native-chat.contextUsage.cacheLabel', 'Cache {{rate}}', { rate })
+    : null
+  const contextLabel = tokens
     ? t(
         'components.native-chat.contextUsage.label',
         'Context {{used}} of {{window}} tokens, {{percent}}% used',
@@ -110,6 +117,7 @@ export function NativeChatContextUsageRing({
     : t('components.native-chat.contextUsage.percentLabel', 'Context {{percent}}% used', {
         percent
       })
+  const label = cacheLabel ? `${contextLabel}, ${cacheLabel}` : contextLabel
   const { open, setOpen, setOpenAfterHover } = useContextCardOpen()
   const rows = keyContextUsageRows(usage.rows)
   const counted = rows.filter(({ row }) => !row.deferred)
@@ -138,10 +146,7 @@ export function NativeChatContextUsageRing({
             aria-expanded={open}
             data-native-chat-context-usage={usage.percentage}
             data-native-chat-context-usage-estimated={usage.estimated ? 'true' : undefined}
-            className={cn(
-              'flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11',
-              critical && 'text-destructive'
-            )}
+            className="flex h-7 min-w-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11 pointer-coarse:min-w-11"
             // A read-only readout: clicking it must not pull focus out of the composer.
             onMouseDown={(event) => event.preventDefault()}
             onClick={(event) => {
@@ -150,12 +155,21 @@ export function NativeChatContextUsageRing({
               setOpen(true)
             }}
           >
+            {cacheLabel ? (
+              <span
+                data-composer-supplement
+                aria-hidden="true"
+                className="whitespace-nowrap pl-1.5 text-xs tabular-nums"
+              >
+                {cacheLabel}
+              </span>
+            ) : null}
             <svg
               width={RING_SIZE}
               height={RING_SIZE}
               viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
               aria-hidden="true"
-              className="-rotate-90"
+              className={cn('mx-1.5 -rotate-90 shrink-0', critical && 'text-destructive')}
             >
               <circle
                 cx={RING_SIZE / 2}
@@ -199,7 +213,7 @@ export function NativeChatContextUsageRing({
                 {tokens ? `${tokens.used}/${tokens.window} (${percent}%)` : `${percent}%`}
               </span>
             </div>
-            <Progress value={filled} aria-label={label} className="mt-2 h-1.5" />
+            <Progress value={filled} aria-label={contextLabel} className="mt-2 h-1.5" />
             {counted.length > 0 ? <ContextUsageRowList rows={counted} className="mt-3" /> : null}
             {deferred.length > 0 ? (
               <div className="mt-3 border-t border-border pt-3">
@@ -219,6 +233,26 @@ export function NativeChatContextUsageRing({
                   'Estimated from the last response.'
                 )}
               </p>
+            ) : null}
+            {cache ? (
+              <div className="mt-3 border-t border-border pt-3">
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="font-medium text-foreground">
+                    {t('components.native-chat.contextUsage.cacheTitle', 'Input cache hit rate')}
+                  </span>
+                  <span className="tabular-nums text-foreground">{rate}</span>
+                </div>
+                <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+                  {t(
+                    'components.native-chat.contextUsage.cacheDetail',
+                    'Last request · {{read}} of {{input}} input tokens cached',
+                    {
+                      read: cache.readTokens.toLocaleString(locale),
+                      input: cache.inputTokens.toLocaleString(locale)
+                    }
+                  )}
+                </p>
+              </div>
             ) : null}
           </div>
         </PopoverContent>

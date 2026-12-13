@@ -1,5 +1,17 @@
+import {
+  formatInputCacheRate,
+  reportedInputCache
+} from '../../../../shared/agent-usage/analytics/input-cache'
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
+
+/** Historical logs normalize missing counts to zero. Only show a rate for recorded cache reads. */
+export function recordedCacheRate(
+  totals: { inputTokens: number; cachedInputTokens: number } | null | undefined
+): string | undefined {
+  const cache = reportedInputCache(totals?.inputTokens, totals?.cachedInputTokens)
+  return cache?.readTokens ? formatInputCacheRate(cache) : undefined
+}
 
 const TOKEN_UNITS_BELOW_BILLION = [
   { divisor: 1_000, suffix: 'k' },

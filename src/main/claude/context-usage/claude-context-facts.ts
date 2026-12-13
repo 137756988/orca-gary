@@ -14,6 +14,7 @@ import {
   claudeContextWindowFromResult,
   claudeContextWindowHint,
   claudeTokenUsage,
+  ClaudeResponseUsage,
   type ClaudeContextReportListener,
   type ClaudeContextReportTarget,
   type ClaudeMainThreadModel
@@ -50,7 +51,7 @@ export class ClaudeContextFacts {
   private asksMidTurn = false
   /** The Claude CLI version named by the latest root init. */
   cliVersion: string | null = null
-  private lastResponse: string | null = null
+  private readonly responses = new ClaudeResponseUsage()
   private livePublished = false
   private readonly throttle = new TurnContextUsageThrottle<{
     identity: AgentJournalItemIdentity
@@ -156,11 +157,10 @@ export class ClaudeContextFacts {
       return
     }
     this.servedModel = model ?? this.servedModel
-    const dedupe = JSON.stringify([this.turn.id, usage])
-    if (dedupe === this.lastResponse && !this.throttle.hasPending) {
+    const turnIdentity = this.turn.identity
+    if (!this.responses.record(turnIdentity, usage) && !this.throttle.hasPending) {
       return
     }
-    this.lastResponse = dedupe
     const windowIfNoneHeld = !window && this.journalMayLackWindow ? hint : null
     if (window || windowIfNoneHeld) {
       this.journalMayLackWindow = false
@@ -169,7 +169,6 @@ export class ClaudeContextFacts {
       used: { kind: 'estimate', usage, capturedAt: observedAt },
       ...(window ? { window } : {})
     }
-    const turnIdentity = this.turn.identity
     if (this.knownWindowTokens === null && this.asksMidTurn && !this.windowAsked) {
       // Estimates cannot draw the ring without a window, so ask now instead of at settle.
       this.windowAsked = true
@@ -278,7 +277,7 @@ export class ClaudeContextFacts {
     } else {
       this.throttle.clear()
     }
-    this.write({ used: { kind: 'report', ...report }, window }, undefined, target)
+    this.write({ used: this.responses.report(target, report), window }, undefined, target)
     this.setLiveContextUsage(null)
   }
 
@@ -322,7 +321,7 @@ export class ClaudeContextFacts {
 
   private forget(observedAt: number, requestReport: boolean): void {
     this.markActivity()
-    this.lastResponse = null
+    this.responses.clear()
     this.throttle.clear()
     this.write({ used: { kind: 'unknown', capturedAt: observedAt } })
     this.setLiveContextUsage(null)

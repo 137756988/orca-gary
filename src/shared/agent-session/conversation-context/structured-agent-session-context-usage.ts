@@ -1,7 +1,9 @@
 // Turn rows persist context facts across restart; writes target open/newest turns and replace their namesake, so newest facts win.
 
+import type { InputCacheUsage } from '../../agent-usage/analytics/input-cache'
 import {
   contextTokensFromUsage,
+  inputCacheFromUsage,
   type AgentSessionContextUsage,
   type AgentSessionContextUsageCategory,
   type AgentSessionContextUsed,
@@ -23,6 +25,7 @@ export type StructuredAgentContextUsage = {
   percentage: number
   /** True when the count comes from the last response rather than a report. */
   estimated: boolean
+  inputCache?: InputCacheUsage
   /** The provider's breakdown; empty for an estimate. */
   categories: readonly AgentSessionContextUsageCategory[]
 }
@@ -125,6 +128,7 @@ function summarizeStructuredAgentContextFacts({
       windowTokens: fact.windowTokens,
       percentage: fact.percentage,
       estimated: false,
+      ...(fact.inputCache ? { inputCache: fact.inputCache } : {}),
       categories: fact.categories
     }
   }
@@ -146,11 +150,13 @@ function summarizeStructuredAgentContextFacts({
     return null
   }
   const usedTokens = contextTokensFromUsage(fact.usage)
+  const inputCache = inputCacheFromUsage(fact.usage)
   return {
     usedTokens,
     windowTokens: window.tokens,
     percentage: Math.round((usedTokens / window.tokens) * 100),
     estimated: true,
+    ...(inputCache ? { inputCache } : {}),
     categories: []
   }
 }

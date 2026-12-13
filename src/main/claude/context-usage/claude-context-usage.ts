@@ -1,4 +1,5 @@
 import {
+  inputCacheFromUsage,
   MAX_CONTEXT_CATEGORIES,
   MAX_CONTEXT_CATEGORY_NAME_CHARS,
   MAX_CONTEXT_MODEL_ID_CHARS,
@@ -6,6 +7,7 @@ import {
   type AgentSessionContextUsageCategory,
   type AgentSessionTokenUsage
 } from '../../../shared/agent-session/conversation-context/agent-session-context-usage'
+import { agentJournalItemKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
 import type { AgentJournalItemIdentity } from '../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { ClaudeStreamJsonConnection } from '../claude-stream-json-connection'
 import type { ClaudeJournalTranslator } from '../structured/journal/claude-journal-translator-contract'
@@ -39,7 +41,13 @@ export function claudeTokenUsage(value: unknown): AgentSessionTokenUsage | null 
   if (!isRecord(value)) {
     return null
   }
+  const reported = [
+    value.input_tokens,
+    value.cache_creation_input_tokens,
+    value.cache_read_input_tokens
+  ].every((tokens) => Number.isSafeInteger(tokens) && count(tokens) !== null)
   const usage = {
+    ...(reported ? { cacheReadReported: true as const } : {}),
     inputTokens: positiveCount(value.input_tokens),
     cacheCreationInputTokens: positiveCount(value.cache_creation_input_tokens),
     cacheReadInputTokens: positiveCount(value.cache_read_input_tokens),
@@ -51,6 +59,40 @@ export function claudeTokenUsage(value: unknown): AgentSessionTokenUsage | null 
     usage.cacheReadInputTokens +
     usage.outputTokens
   return total > 0 ? usage : null
+}
+
+/** A /context refresh measures the window. Preserve the input breakdown only for the same turn. */
+export class ClaudeResponseUsage {
+  private latest?: {
+    key: string
+    turnKey: string | null
+    inputCache: AgentSessionContextReport['inputCache']
+  }
+
+  record(target: ClaudeContextReportTarget, usage: AgentSessionTokenUsage): boolean {
+    const turnKey = target ? agentJournalItemKey(target) : null
+    const key = JSON.stringify([turnKey, usage])
+    if (key === this.latest?.key) {
+      return false
+    }
+    this.latest = { key, turnKey, inputCache: inputCacheFromUsage(usage) }
+    return true
+  }
+
+  report(
+    target: ClaudeContextReportTarget,
+    report: AgentSessionContextReport
+  ): AgentSessionContextReport & { kind: 'report' } {
+    const inputCache =
+      target && this.latest?.turnKey === agentJournalItemKey(target)
+        ? this.latest.inputCache
+        : undefined
+    return { kind: 'report', ...report, ...(inputCache ? { inputCache } : {}) }
+  }
+
+  clear(): void {
+    this.latest = undefined
+  }
 }
 
 function modelId(value: unknown): string | null {

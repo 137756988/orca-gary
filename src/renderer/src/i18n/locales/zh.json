@@ -22674,6 +22674,9 @@
         "orcaBrowserFailed": "无法在 Orca 浏览器中打开 {{value0}}"
       },
       "contextUsage": {
+        "cacheLabel": "缓存 {{rate}}",
+        "cacheTitle": "输入缓存命中率",
+        "cacheDetail": "上次请求 · {{read}} / {{input}} 个输入 token 命中",
         "label": "上下文 {{used}}/{{window}} token，已用 {{percent}}%",
         "title": "上下文",
         "estimated": "根据上一次响应的估算值",
@@ -29397,6 +29400,7 @@
   },
   "stats": {
     "usageBreakdown": {
+      "cacheHitRate": "缓存命中率 {{rate}}",
       "turns_one": "{{count}} 轮",
       "events_one": "{{count}} 个事件",
       "sessions_one": "{{count}} 个会话",

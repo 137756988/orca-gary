@@ -1,4 +1,9 @@
 import { z } from 'zod'
+import {
+  inputCacheFromUsage,
+  type AgentSessionTokenUsage
+} from '../../../shared/agent-session/conversation-context/agent-session-context-usage'
+import type { InputCacheUsage } from '../../../shared/agent-usage/analytics/input-cache'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import type { ProviderTimelineEvent } from '../../native-chat/agent-session-timeline/provider-timeline-event'
 import { piRpcUsageSchema } from './rpc-protocol'
@@ -19,8 +24,14 @@ const statsSchema = lazyZodSchema(() =>
 export class PiRpcContextUsage {
   private model?: PiRpcModel
   private compactedTokens?: number
+  private inputCache?: InputCacheUsage
+
+  beginResponse(): void {
+    this.inputCache = undefined
+  }
 
   compacting(): ProviderTimelineEvent[] {
+    this.inputCache = undefined
     this.compactedTokens = undefined
     return [{ type: 'context.usage', usage: { used: { kind: 'unknown', capturedAt: Date.now() } } }]
   }
@@ -32,6 +43,9 @@ export class PiRpcContextUsage {
 
   setModel(model: PiRpcModel | undefined, at: number): ProviderTimelineEvent[] {
     const changed = model?.id !== this.model?.id || model?.provider !== this.model?.provider
+    if (changed) {
+      this.inputCache = undefined
+    }
     this.model = model
     return model?.contextWindow && model.contextWindow > 0
       ? [
@@ -52,21 +66,19 @@ export class PiRpcContextUsage {
       return []
     }
     this.compactedTokens = undefined
+    const tokens: AgentSessionTokenUsage = {
+      inputTokens: usage.data.input,
+      outputTokens: usage.data.output,
+      cacheCreationInputTokens: usage.data.cacheWrite,
+      cacheReadReported: true,
+      cacheReadInputTokens: usage.data.cacheRead
+    }
+    // get_session_stats refreshes the context after each turn, but omits its cache breakdown.
+    this.inputCache = inputCacheFromUsage(tokens)
     return [
       {
         type: 'context.usage',
-        usage: {
-          used: {
-            kind: 'estimate',
-            usage: {
-              inputTokens: usage.data.input,
-              outputTokens: usage.data.output,
-              cacheCreationInputTokens: usage.data.cacheWrite,
-              cacheReadInputTokens: usage.data.cacheRead
-            },
-            capturedAt: at
-          }
-        }
+        usage: { used: { kind: 'estimate', usage: tokens, capturedAt: at } }
       }
     ]
   }
@@ -98,6 +110,7 @@ export class PiRpcContextUsage {
                   }
               : {
                   kind: 'report',
+                  ...(this.inputCache ? { inputCache: this.inputCache } : {}),
                   model: this.model ? `${this.model.provider}/${this.model.id}` : 'unknown',
                   usedTokens: context.tokens,
                   windowTokens: context.contextWindow,

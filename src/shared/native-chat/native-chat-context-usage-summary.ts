@@ -8,6 +8,7 @@ export type NativeChatContextUsageSummary = {
   windowTokens: number | null
   percentage: number
   estimated: boolean
+  inputCache?: StructuredAgentContextUsage['inputCache']
   /** Largest first, as a share of the window; empty rows are dropped, and deferred rows sit outside the used total. */
   rows: readonly { name: string; tokens: number; percentage: number; deferred?: true }[]
 }
@@ -49,6 +50,7 @@ export function summarizeContextUsage(
     windowTokens: usage.windowTokens,
     percentage: usage.percentage,
     estimated: usage.estimated,
+    ...(usage.inputCache ? { inputCache: usage.inputCache } : {}),
     rows: usage.categories
       .filter((row) => row.tokens > 0)
       .map((row) => ({

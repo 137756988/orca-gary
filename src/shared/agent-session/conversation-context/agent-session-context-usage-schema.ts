@@ -19,6 +19,7 @@ const TokenUsage = lazyZodSchema(() =>
     inputTokens: TokenCount,
     cacheCreationInputTokens: TokenCount,
     cacheReadInputTokens: TokenCount,
+    cacheReadReported: z.literal(true).optional(),
     outputTokens: TokenCount
   })
 )
@@ -32,6 +33,13 @@ const Used = lazyZodSchema(() =>
       windowTokens: WindowTokens,
       percentage: z.number().finite(),
       autoCompactAtTokens: TokenCount.optional(),
+      inputCache: z
+        .object({
+          readTokens: z.number().int().nonnegative(),
+          inputTokens: z.number().int().positive()
+        })
+        .refine(({ readTokens, inputTokens }) => readTokens <= inputTokens)
+        .optional(),
       categories: z
         .array(
           z.object({

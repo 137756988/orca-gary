@@ -23812,6 +23812,9 @@
         "orcaBrowserFailed": "無法在 Orca 瀏覽器中開啟 {{value0}}"
       },
       "contextUsage": {
+        "cacheLabel": "快取 {{rate}}",
+        "cacheTitle": "輸入快取命中率",
+        "cacheDetail": "上次請求 · {{read}} / {{input}} 個輸入 token 命中",
         "label": "上下文 {{used}}/{{window}} token，已用 {{percent}}%",
         "percentLabel": "已使用 {{percent}}% 的上下文",
         "title": "上下文",
@@ -29476,6 +29479,7 @@
   },
   "stats": {
     "usageBreakdown": {
+      "cacheHitRate": "快取命中率 {{rate}}",
       "turns_one": "{{count}} 輪",
       "events_one": "{{count}} 個事件",
       "sessions_one": "{{count}} 個工作階段",

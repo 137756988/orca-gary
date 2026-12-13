@@ -1,3 +1,4 @@
+import { reportedInputCache } from '../../../../shared/agent-usage/analytics/input-cache'
 import {
   sameAgentSessionContextUsageFacts,
   type AgentSessionContextUsage
@@ -29,7 +30,8 @@ export function readCodexContextUsage(
 ): AgentSessionContextUsage | null {
   const usage = readRecord(readRecord(params).tokenUsage)
   // Every request reads at least the instructions, so zero is no measurement.
-  const usedTokens = positiveCount(readRecord(usage.last).totalTokens)
+  const last = readRecord(usage.last)
+  const usedTokens = positiveCount(last.totalTokens)
   if (usedTokens === null) {
     return null
   }
@@ -38,9 +40,12 @@ export function readCodexContextUsage(
     // The reading the journal already holds may be measured against another model's window.
     return { used: { kind: 'unknown', capturedAt } }
   }
+  // Codex includes cache reads in inputTokens. totalTokens also counts generated output.
+  const inputCache = reportedInputCache(last.inputTokens, last.cachedInputTokens)
   return {
     used: {
       kind: 'report',
+      ...(inputCache ? { inputCache } : {}),
       // The frame names no model.
       model: 'unknown',
       usedTokens,
