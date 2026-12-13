@@ -67,7 +67,7 @@ export function createOrFocusWorkspaceSpaceWindow(
       sandbox: true,
       partition: 'orca-workspace-space-window',
       webviewTag: false,
-      additionalArguments: sharedPreloadWindowArguments()
+      additionalArguments: sharedPreloadWindowArguments(!app.isPackaged)
     }
   })
   spaceWindow = window

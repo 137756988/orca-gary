@@ -7,7 +7,7 @@ import { createAppMenuSelectionItem, resolveNativeEditTarget } from './app-menu-
 import { createAppMenuQuitItems, type AppMenuQuitHandlers } from './app-menu-quit-item'
 import { createAppMenuReloadAndDevToolsItems } from './app-menu-reload-devtools-items'
 import { appMenuShortcutHint } from './app-menu-shortcut-hint'
-import { labeledAppMenuRole } from './labeled-app-menu-role'
+import { desktopMenuLabel, labeledAppMenuRole } from './labeled-app-menu-role'
 import { sendAppMenuPasteRequest } from '../window/editing/app-menu-paste-request'
 import { createAppWindowMenu } from './app-menu-window'
 
@@ -104,12 +104,12 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
   }
 
   const featureTourItem: Electron.MenuItemConstructorOptions = {
-    label: translateMain('menu.exploreOrca', 'Explore Orca'),
+    label: desktopMenuLabel(translateMain('menu.exploreOrca', 'Explore Orca')),
     click: (_menuItem, window) => onOpenFeatureTour(window)
   }
 
   const setupGuideItem: Electron.MenuItemConstructorOptions = {
-    label: translateMain('menu.gettingStarted', 'Getting Started with Orca'),
+    label: desktopMenuLabel(translateMain('menu.gettingStarted', 'Getting Started with Orca')),
     click: (_menuItem, window) => onOpenSetupGuide(window)
   }
 

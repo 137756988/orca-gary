@@ -134,7 +134,7 @@ export function createOrFocusDashboardPopout(
       partition: DASHBOARD_POPOUT_PARTITION,
       // No webviews run here; disable embedding and omit host identity so client-placed pages stay mirrors.
       webviewTag: false,
-      additionalArguments: sharedPreloadWindowArguments()
+      additionalArguments: sharedPreloadWindowArguments(!app.isPackaged)
     }
   })
   installPrivilegedWindowNavigationPolicy(window.webContents)

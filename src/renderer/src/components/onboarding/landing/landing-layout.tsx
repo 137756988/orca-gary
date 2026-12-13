@@ -1,6 +1,6 @@
 import { ShortcutKeyCombo } from '../../ui/ShortcutKeyCombo'
 import type { ShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
-import logo from '../../../../../../resources/logo.svg'
+import { desktopLogo as logo, isMantaDesktop, desktopLabel } from '@/lib/desktop-brand'
 import { useTranslate } from '@/i18n/use-translate'
 
 export type LandingShortcutItem = {
@@ -17,17 +17,21 @@ export function LandingBrand(): React.JSX.Element {
   return (
     <>
       <div
-        className="flex items-center justify-center size-20 rounded-2xl border border-border/80 shadow-lg shadow-black/40"
-        style={{ backgroundColor: '#12181e' }}
+        className={
+          isMantaDesktop
+            ? 'size-20'
+            : 'flex items-center justify-center size-20 rounded-2xl border border-border/80 shadow-lg shadow-black/40'
+        }
+        style={isMantaDesktop ? undefined : { backgroundColor: '#12181e' }}
       >
         <img
           src={logo}
-          alt={t('auto.components.Landing.520304a067', 'Orca logo')}
-          className="size-12"
+          alt={desktopLabel(t('auto.components.Landing.520304a067', 'Orca logo'))}
+          className={isMantaDesktop ? 'size-full' : 'size-12'}
         />
       </div>
       <h1 className="text-4xl font-bold text-foreground tracking-tight">
-        {t('auto.components.Landing.6ca6ff404e', 'ORCA')}
+        {desktopLabel(t('auto.components.Landing.6ca6ff404e', 'ORCA'))}
       </h1>
     </>
   )

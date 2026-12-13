@@ -11,7 +11,7 @@ import {
   School,
   ScrollText
 } from 'lucide-react'
-import logo from '../../../../../../resources/logo.svg'
+import { desktopLogo as logo, isMantaDesktop, desktopLabel } from '@/lib/desktop-brand'
 import { DiscordIcon } from '../../icons/DiscordIcon'
 import { useAppStore } from '@/store/index'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
@@ -83,7 +83,11 @@ export function MilestonesMenuItemContent({
         src={logo}
         alt=""
         aria-hidden="true"
-        className="size-3.5 object-contain invert opacity-55 dark:invert-0"
+        className={
+          isMantaDesktop
+            ? 'size-3.5 object-contain'
+            : 'size-3.5 object-contain invert opacity-55 dark:invert-0'
+        }
       />
       {t('auto.components.sidebar.SidebarSettingsHelpMenu.f8a2c91d4e', 'Milestones')}
       {progress === 'badge' ? (
@@ -219,7 +223,9 @@ export function HelpMenuItems({
       {innerSeparator}
       <DropdownMenuItem onSelect={onRestartOrca} disabled={isRestartingOrca}>
         <RotateCw className="size-3.5" />
-        {t('auto.components.sidebar.SidebarSettingsHelpMenu.ad3d3ed7f1', 'Restart Orca')}
+        {desktopLabel(
+          t('auto.components.sidebar.SidebarSettingsHelpMenu.ad3d3ed7f1', 'Restart Orca')
+        )}
       </DropdownMenuItem>
     </>
   )

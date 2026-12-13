@@ -1,3 +1,4 @@
+import { desktopLabel } from '@/lib/desktop-brand'
 import { usageFailureMessage } from './usage-failure-message'
 import { useUsageObservation } from '../../store/slices/usage/use-usage-observation'
 import {
@@ -30,7 +31,9 @@ const SCOPE_OPTIONS: { value: ClaudeUsageScope; label: string }[] = [
   {
     value: 'orca',
     get label() {
-      return translate('auto.components.stats.ClaudeUsagePane.4f8368c272', 'Orca worktrees only')
+      return desktopLabel(
+        translate('auto.components.stats.ClaudeUsagePane.4f8368c272', 'Orca worktrees only')
+      )
     }
   },
   {

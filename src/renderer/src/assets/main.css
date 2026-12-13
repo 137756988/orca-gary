@@ -2611,7 +2611,7 @@ html.native-shell .app-layout {
 }
 
 /* .dark lives on the root; descendant :not(.dark) would also match dark mode. */
-:root:not(.dark) .titlebar-logo {
+:root:not(.dark) .titlebar-logo:not([data-color-logo]) {
   filter: invert(1);
 }
 

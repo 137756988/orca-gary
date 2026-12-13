@@ -10,11 +10,18 @@ export type DevInstanceIdentity = AppIdentity & {
   appUserModelId: string
   // Keep the macOS safeStorage Keychain name stable across dev branches and distinct from production.
   appName: string
+  /** Optional desktop name, applied only after Electron has fixed the Keychain service. */
+  readyAppName?: string
 }
 
 /** Electron fixes the Keychain service before ready. Rename dev only; packaged forks must retain their CFBundleName-derived encryption keys. */
 export function shouldApplyPreReadyAppName(identity: Pick<AppIdentity, 'isDev'>): boolean {
   return identity.isDev
+}
+
+/** Personal desktops opt in at launch. Packaged clients always retain their own identity. */
+export function isMantaDesktop(isDev: boolean, env: NodeJS.ProcessEnv = process.env): boolean {
+  return isDev && env.ORCA_PERSONAL_BRAND === 'manta'
 }
 
 function cleanEnvValue(value: string | undefined): string | null {
@@ -77,8 +84,10 @@ export function getDevInstanceIdentity(
   const dockTitle =
     cleanEnvValue(env.ORCA_DEV_DOCK_TITLE) ?? `${BASE_APP_NAME}: ${branch ?? devLabel ?? 'dev'}`
 
+  const personal = isMantaDesktop(isDev, env)
   return {
-    name: dockTitle,
+    name: personal ? 'Manta' : dockTitle,
+    ...(personal ? { readyAppName: 'Manta' } : {}),
     // Share one dev Keychain key; branch identity remains in the display name.
     appName: `${BASE_APP_NAME} Dev`,
     isDev: true,

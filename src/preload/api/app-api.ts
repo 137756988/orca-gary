@@ -19,6 +19,7 @@ import type { DesktopRelayWrite } from '../../shared/workspace-session/desktop-r
 import type { BunAotRuntimeStatus } from '../../shared/runtime/bun-aot-runtime-contract'
 
 export type AppApi = {
+  readonly personalBrand?: 'manta'
   getSystemLanguageDetection?: (
     browserPreferences?: readonly string[]
   ) => Promise<UiLanguageDetection | null>

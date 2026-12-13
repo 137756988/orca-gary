@@ -1,3 +1,4 @@
+import { desktopLabel } from '@/lib/desktop-brand'
 import { getAppearancePaneSearchEntries } from '@/components/settings/appearance/appearance-search'
 import { getWorktreeCardStyleEntry } from '@/components/settings/appearance/appearance-worktree-card-style-search'
 import { getChatAppearanceSearchEntries } from '@/components/settings/appearance/chat/chat-appearance-search'
@@ -120,9 +121,11 @@ export function buildInterfaceSettingsSections(
     {
       id: 'stats',
       title: t('auto.hooks.useSettingsNavigationMetadata.d72a58b5b9', 'Stats & Usage'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.b351014180',
-        'Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.'
+      description: desktopLabel(
+        t(
+          'auto.hooks.useSettingsNavigationMetadata.b351014180',
+          'Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.'
+        )
       ),
       icon: BarChart3,
       searchEntries: getStatsPaneSearchEntries(),

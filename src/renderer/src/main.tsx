@@ -6,6 +6,7 @@ import './assets/renderer.css'
 import { StrictMode } from 'react'
 import { useTranslation } from 'react-i18next'
 import App from './App'
+import { isMantaDesktop } from './lib/desktop-brand'
 import { RecoverableRenderErrorBoundary } from './components/error-boundaries/RecoverableRenderErrorBoundary'
 import { installRendererCrashDiagnostics } from './diagnostics/crash-reporting/crash-diagnostics'
 import { recordRendererCrashBreadcrumb } from './diagnostics/crash-reporting/crash-breadcrumb-recorder'
@@ -51,6 +52,9 @@ installAutomationHostDiagnostic()
 trackPageFocusLossForTerminalIme()
 trackWindowMoveTerminalFocusRelease()
 
+if (isMantaDesktop) {
+  document.title = 'Manta'
+}
 applyWindowMaterialToDocument()
 const cachedPluginTheme = readCachedPluginAppTheme()
 applyDocumentTheme(cachedPluginTheme?.base ?? 'system', { disableTransitions: false })

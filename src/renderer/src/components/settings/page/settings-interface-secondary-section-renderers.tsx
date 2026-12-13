@@ -1,3 +1,4 @@
+import { desktopLabel } from '@/lib/desktop-brand'
 import { StatsPane } from '../../stats/StatsPane'
 import { AppearancePane } from '../appearance/AppearancePane'
 import { ChatSettingsSection } from '../chat/ChatSettingsSection'
@@ -180,9 +181,11 @@ export function renderStatsSettingsSection(
     <SettingsSection
       id="stats"
       title={t('auto.components.settings.Settings.084f34826d', 'Stats & usage')}
-      description={t(
-        'auto.components.settings.Settings.8acf3f22e0',
-        'Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.'
+      description={desktopLabel(
+        t(
+          'auto.components.settings.Settings.8acf3f22e0',
+          'Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.'
+        )
       )}
       searchEntries={navigation.getSectionSearchEntries('stats')}
     >

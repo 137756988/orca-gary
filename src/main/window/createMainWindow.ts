@@ -183,7 +183,7 @@ export function createMainWindow(
         ...(hasNativeTitleBarOverlay ? ['--orca-title-bar-overlay'] : []),
         ...(windowMaterial === 'off' ? [] : [formatWindowMaterialArgument(windowMaterial)]),
         ...(pumpHiddenFrames ? [formatHiddenWindowFramePumpArgument()] : []),
-        ...sharedPreloadWindowArguments()
+        ...sharedPreloadWindowArguments(!app.isPackaged)
       ]
     }
   })

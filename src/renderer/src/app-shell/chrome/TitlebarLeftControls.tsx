@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, MoreHorizontal } from 'lucide-react'
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
-import logo from '../../../../../resources/logo.svg'
+import { desktopLogo as logo, isMantaDesktop, desktopLabel } from '@/lib/desktop-brand'
 import { useTranslate } from '@/i18n/use-translate'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
@@ -89,6 +89,7 @@ function useTitlebarControlFocusHandoff(controlsRef: React.RefObject<TitlebarCon
 /** Reuse left chrome across full-width and sidebar-width headers so controls/popovers stay consistent. */
 export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
   const t = useTranslate()
+  const appName = desktopLabel(t('auto.App.5096cbbc86', 'Orca'))
   const toggleSidebar = appStoreActions.toggleSidebar
   const updateSettings = appStoreActions.updateSettings
   const canGoBackWorktree = useAppStore(canGoBackWorktreeHistory)
@@ -151,7 +152,13 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
           <>
             {/* Clears native buttons the desktop layout puts on the left (e.g. GNOME "close:"). */}
             <div className="window-controls-leading-spacer" aria-hidden />
-            <img src={logo} alt="" aria-hidden className="titlebar-logo" />
+            <img
+              src={logo}
+              alt=""
+              aria-hidden
+              className="titlebar-logo"
+              data-color-logo={isMantaDesktop || undefined}
+            />
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
@@ -177,8 +184,9 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
         {showSidebar && !hasCustomTitleBar && showTitlebarAppName && (
           <ContextMenu onOpenChange={setAppNameMenuOpen}>
             <ContextMenuTrigger asChild>
-              <div className="titlebar-app-name" aria-label={t('auto.App.5096cbbc86', 'Orca')}>
-                <span className="titlebar-app-name-main">{t('auto.App.5096cbbc86', 'Orca')}</span>
+              <div className="titlebar-app-name" aria-label={appName}>
+                {isMantaDesktop ? <img src={logo} alt="" aria-hidden className="size-5" /> : null}
+                <span className="titlebar-app-name-main">{appName}</span>
               </div>
             </ContextMenuTrigger>
             {hasOpenedAppNameMenu ? (

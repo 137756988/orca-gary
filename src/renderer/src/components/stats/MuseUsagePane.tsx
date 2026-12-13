@@ -1,3 +1,4 @@
+import { desktopLabel } from '@/lib/desktop-brand'
 import { usageFailureMessage } from './usage-failure-message'
 import { useUsageObservation } from '../../store/slices/usage/use-usage-observation'
 import { Activity, Brain, DatabaseZap, FolderKanban, Sigma, Sparkles } from 'lucide-react'
@@ -21,7 +22,9 @@ const SCOPE_OPTIONS: { value: MuseUsageScope; label: string }[] = [
   {
     value: 'orca',
     get label() {
-      return translate('auto.components.stats.OpenCodeUsagePane.e04c58327c', 'Orca worktrees only')
+      return desktopLabel(
+        translate('auto.components.stats.OpenCodeUsagePane.e04c58327c', 'Orca worktrees only')
+      )
     }
   },
   {
