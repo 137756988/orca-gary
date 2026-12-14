@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Manta · 团队协作架构</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --background: #fff;
+        --foreground: #0a0a0a;
+        --primary: #171717;
+        --muted: #f5f5f5;
+        --muted-foreground: #696969;
+        --border: #e5e5e5;
+        --status-success: #147638;
+        --status-warning: #ca8a04;
+        --accent: #0969da;
+        --radius: 0.625rem;
+        --sans: Geist, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        --mono: 'SFMono-Regular', Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --background: #0a0a0a;
+          --foreground: #f0f0f0;
+          --primary: #e5e5e5;
+          --muted: #262626;
+          --muted-foreground: #acacac;
+          --border: #404040;
+          --status-success: #86efac;
+          --accent: #79c0ff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--foreground);
+        font: 14px/1.55 var(--sans);
+      }
+      .frame {
+        width: min(1140px, 92%);
+        margin: 0 auto;
+      }
+      header {
+        border-bottom: 1px solid var(--border);
+      }
+      header .frame,
+      nav,
+      .links,
+      .maphead,
+      .legend,
+      .summary {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      header .frame {
+        min-height: 62px;
+        gap: 10px;
+      }
+      header img {
+        border-radius: var(--radius);
+      }
+      header strong {
+        font-size: 20px;
+      }
+      header span {
+        font-size: 13px;
+        color: var(--muted-foreground);
+        border-left: 1px solid var(--border);
+        padding-left: 13px;
+        margin-left: 3px;
+      }
+      header nav {
+        margin-left: auto;
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      nav a {
+        color: var(--foreground);
+        font-size: 13px;
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 4px;
+      }
+      main {
+        padding: 32px 0 64px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 3vw, 34px);
+        line-height: 1.35;
+      }
+      h2 {
+        font-size: 19px;
+        margin: 34px 0 14px;
+        scroll-margin-top: 20px;
+      }
+      .intro {
+        color: var(--muted-foreground);
+        font-size: 15px;
+        margin: 9px 0 22px;
+      }
+      .selector {
+        position: relative;
+      }
+      .selector input {
+        width: 1px;
+        height: 1px;
+        position: absolute;
+        margin: 0;
+        clip-path: inset(50%);
+        overflow: hidden;
+      }
+      .switches {
+        display: flex;
+        padding: 4px;
+        gap: 3px;
+        background: var(--muted);
+        border-radius: var(--radius);
+        width: fit-content;
+      }
+      .switches label {
+        font-weight: 500;
+        padding: 8px 22px;
+        line-height: 1.45;
+        white-space: nowrap;
+        text-align: center;
+        cursor: pointer;
+        border-radius: calc(var(--radius) - 3px);
+      }
+      .switches label:hover {
+        background: var(--border);
+      }
+      #switch0:checked ~ .switches [for='switch0'],
+      #switch1:checked ~ .switches [for='switch1'],
+      #switch2:checked ~ .switches [for='switch2'],
+      #switch3:checked ~ .switches [for='switch3'] {
+        background: var(--primary);
+        color: var(--background);
+      }
+      #switch0:focus-visible ~ .switches [for='switch0'],
+      #switch1:focus-visible ~ .switches [for='switch1'],
+      #switch2:focus-visible ~ .switches [for='switch2'],
+      #switch3:focus-visible ~ .switches [for='switch3'] {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .scenario {
+        display: none;
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) + 4px);
+        padding: 20px 24px 0;
+        margin-top: 16px;
+      }
+      #switch0:checked ~ #case0,
+      #switch1:checked ~ #case1,
+      #switch2:checked ~ #case2,
+      #switch3:checked ~ #case3 {
+        display: block;
+      }
+      .maphead {
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+      .maphead h2 {
+        margin: 0;
+        font-size: 17px;
+      }
+      .verdict {
+        font-size: 12px;
+        font-weight: 550;
+        padding: 3px 9px;
+        border-radius: var(--radius);
+        background: var(--muted);
+      }
+      .active {
+        color: var(--status-success);
+        background: color-mix(in srgb, currentColor 9%, var(--background));
+      }
+      .warn {
+        color: color-mix(in srgb, var(--status-warning) 64%, var(--foreground));
+        background: color-mix(in srgb, var(--status-warning) 12%, var(--background));
+      }
+      .legend {
+        margin-left: auto;
+        font-size: 12px;
+        color: var(--muted-foreground);
+      }
+      .legend span {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .legend span::before {
+        content: '';
+        width: 24px;
+        border-top: 2px solid var(--status-success);
+      }
+      .legend span + span::before {
+        border-top: 2px dashed currentColor;
+      }
+      .diagram {
+        --gap: 20px;
+        --node: 66px;
+        --pad: 15px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(80px, 9vw, 118px) minmax(0, 1fr) clamp(
+            80px,
+            9vw,
+            118px
+          ) minmax(0, 1fr);
+        grid-template-rows: calc(36px + var(--pad)) var(--node) var(--gap) var(--node) var(
+            --gap
+          ) var(--node) var(--pad);
+      }
+      .stage {
+        grid-row: 1 / -1;
+        display: grid;
+        padding: var(--pad);
+        grid-template-rows: 36px var(--node) var(--gap) var(--node) var(--gap) var(--node);
+        background: var(--muted);
+        border-radius: var(--radius);
+      }
+      .devices {
+        grid-column: 1;
+      }
+      .service {
+        grid-column: 3;
+      }
+      .cloud {
+        grid-column: 5;
+      }
+      .stage h3 {
+        font-size: 15px;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px;
+      }
+      .stage h3 small {
+        font-size: 11px;
+        color: var(--muted-foreground);
+        font-weight: 500;
+      }
+      .node {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        border-radius: calc(var(--radius) - 3px);
+        padding: 6px 14px;
+        border: 1px solid var(--border);
+        background: var(--background);
+        gap: 2px;
+      }
+      .node:nth-child(2) {
+        grid-row: 2;
+      }
+      .node:nth-child(3) {
+        grid-row: 4;
+      }
+      .node:nth-child(4) {
+        grid-row: 6;
+      }
+      .node strong {
+        font-weight: 600;
+      }
+      .node small {
+        color: var(--muted-foreground);
+        font-size: 13px;
+      }
+      .node.quiet {
+        border-style: dashed;
+        background: transparent;
+        color: var(--muted-foreground);
+        border-color: color-mix(in srgb, var(--muted-foreground) 50%, var(--border));
+      }
+      .node + .node::before,
+      .node + .node::after {
+        content: '';
+        position: absolute;
+        bottom: calc(100% + 3px);
+        left: 50%;
+        width: 1px;
+        height: calc(var(--gap) - 4px);
+        background: var(--muted-foreground);
+      }
+      .node + .node::after {
+        height: 5px;
+        width: 5px;
+        border-bottom: 1px solid;
+        border-right: 1px solid;
+        background: transparent;
+        transform: translateX(-2px) rotate(45deg);
+        color: var(--muted-foreground);
+      }
+      .devices .node:last-child::before,
+      .devices .node:last-child::after,
+      .node + .node.quiet::before,
+      .node + .node.quiet::after {
+        display: none;
+      }
+      .branch {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--status-success);
+        z-index: 1;
+      }
+      .release {
+        grid-area: 4 / 2;
+      }
+      .response {
+        grid-area: 6 / 2;
+      }
+      .external {
+        grid-area: 6 / 4;
+      }
+      .branch span {
+        position: absolute;
+        bottom: calc(50% + 9px);
+        white-space: nowrap;
+        font-size: 12px;
+        font-weight: 550;
+      }
+      .branch svg {
+        display: block;
+        width: calc(100% + 2 * var(--pad));
+        height: 16px;
+        flex-shrink: 0;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .reverse svg {
+        transform: scaleX(-1);
+      }
+      .stop {
+        color: var(--muted-foreground);
+      }
+      .stop .rail {
+        stroke-dasharray: 4 5;
+        stroke-width: 1.4;
+      }
+      .summary {
+        margin: 18px 0;
+        align-items: baseline;
+        line-height: 1.75;
+      }
+      .summary b {
+        color: var(--accent);
+        white-space: nowrap;
+        font-size: 13px;
+      }
+      details {
+        border-top: 1px solid var(--border);
+      }
+      details p {
+        line-height: 1.8;
+        margin: 0 0 10px;
+        color: var(--muted-foreground);
+      }
+      details p b {
+        color: var(--foreground);
+        margin-right: 10px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 550;
+        padding: 15px 0;
+      }
+      summary:hover,
+      details[open] summary {
+        color: var(--accent);
+      }
+      .more summary {
+        font-size: 13px;
+      }
+      .note,
+      #project p {
+        font-size: 13px;
+        color: var(--muted-foreground);
+        margin-top: 16px;
+        line-height: 1.8;
+      }
+      code {
+        font: 12px var(--mono);
+      }
+      .folds {
+        border-bottom: 1px solid var(--border);
+      }
+      .links,
+      .proto-nav {
+        margin-top: 16px;
+        flex-wrap: wrap;
+      }
+      @media (max-width: 1024px) {
+        .frame {
+          width: 94%;
+        }
+        .scenario {
+          padding: 18px 16px 0;
+        }
+        .diagram {
+          --pad: 10px;
+        }
+        .node {
+          padding: 6px 9px;
+        }
+        .node small {
+          font-size: 12px;
+        }
+        .stage h3 {
+          font-size: 14px;
+        }
+        .stage h3 small {
+          font-size: 11px;
+        }
+      }
+      @media (max-width: 860px) {
+        .frame {
+          width: min(94%, 690px);
+        }
+        header .frame {
+          min-height: 56px;
+        }
+        main {
+          padding-top: 24px;
+        }
+        .diagram {
+          display: flex;
+          flex-direction: column;
+          --pad: 12px;
+        }
+        .stage {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-rows: auto auto;
+          gap: 10px;
+        }
+        .stage h3 {
+          grid-column: 1/-1;
+          font-size: 15px;
+        }
+        .stage .node:nth-child(n) {
+          grid-row: auto;
+          min-height: 64px;
+        }
+        .node + .node::before,
+        .node + .node::after {
+          display: none;
+        }
+        .devices {
+          order: 1;
+        }
+        .release {
+          order: 2;
+        }
+        .service {
+          order: 3;
+        }
+        .response {
+          order: 4;
+        }
+        .external {
+          order: 5;
+        }
+        .cloud {
+          order: 6;
+        }
+        .branch {
+          min-height: 42px;
+          justify-content: flex-start;
+          padding-left: 14px;
+          gap: 9px;
+        }
+        .branch svg {
+          display: none;
+        }
+        .branch span {
+          position: static;
+          font-size: 13px;
+        }
+        .branch::before {
+          font-size: 13px;
+          min-width: 118px;
+          font-weight: 500;
+        }
+        .branch.release::before {
+          content: '作者 → 公司';
+        }
+        .branch.response::before {
+          content: '公司 → 同事';
+        }
+        .branch.external::before {
+          content: '公司 → 云效';
+        }
+        .branch.stop.release::before {
+          content: '作者 × 公司';
+        }
+        .branch.stop.response::before {
+          content: '公司 × 同事';
+        }
+        .branch.stop.external::before {
+          content: '公司 × 云效';
+        }
+        .response {
+          border-bottom: 1px dashed var(--border);
+        }
+      }
+      @media (max-width: 600px) {
+        .frame {
+          width: calc(100% - 32px);
+        }
+        .intro {
+          font-size: 14px;
+          line-height: 1.7;
+          margin: 10px 0 16px;
+        }
+        header nav {
+          display: none;
+        }
+        .switches {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          width: 100%;
+        }
+        .switches label {
+          padding: 10px;
+        }
+        .scenario {
+          padding: 16px 12px 0;
+          margin-top: 12px;
+        }
+        .maphead {
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-bottom: 14px;
+        }
+        .legend {
+          display: none;
+        }
+        .stage {
+          display: flex;
+          flex-direction: column;
+          gap: 7px;
+        }
+        .stage .node:nth-child(n) {
+          min-height: 42px;
+          flex-flow: row wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 3px 8px;
+        }
+        .node strong {
+          font-size: 13px;
+        }
+        .summary {
+          flex-direction: column;
+          gap: 3px;
+        }
+        .note {
+          margin-top: 12px;
+        }
+        .links,
+        .proto-nav {
+          gap: 8px 14px;
+        }
+      }
+      @media print {
+        .selector input,
+        .switches,
+        header nav,
+        #project,
+        .more {
+          display: none;
+        }
+        .scenario {
+          display: block;
+          break-inside: avoid;
+        }
+        .frame {
+          width: 100%;
+        }
+        main {
+          padding: 10px 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="frame">
+        <img
+          src="data:image/png;base64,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"
+          width="32"
+          height="32"
+          alt=""
+        />
+        <strong>Manta</strong><span>架构评审稿</span>
+      </div>
+    </header>
+    <main class="frame" id="map">
+      <h1>从个人会话到团队资产</h1>
+      <p class="intro">
+        以一条退款经验为例。切换场景，查看哪些内容能离开本机、谁能收到答复，以及何时能写入云效。
+      </p>
+      <div class="selector" role="radiogroup" aria-label="选择授权场景">
+        <input type="radio" id="switch0" name="scene" aria-controls="case0" /><input
+          type="radio"
+          id="switch1"
+          name="scene"
+          aria-controls="case1"
+          checked
+        /><input type="radio" id="switch2" name="scene" aria-controls="case2" /><input
+          type="radio"
+          id="switch3"
+          name="scene"
+          aria-controls="case3"
+        />
+        <div class="switches">
+          <label data-case="0" for="switch0">私人草稿</label
+          ><label data-case="1" for="switch1">授权代答</label
+          ><label data-case="2" for="switch2">撤回授权</label
+          ><label data-case="3" for="switch3">云效写回</label>
+        </div>
+
+        <section class="scenario" id="case0" aria-label="私人草稿">
+          <div class="maphead">
+            <h2>私人草稿</h2>
+            <span class="verdict quiet">仅本人可见</span>
+            <div class="legend"><span>允许传递</span><span>未传递</span></div>
+          </div>
+          <div class="diagram">
+            <section class="stage devices">
+              <h3>个人设备 <small>桌面基础已有</small></h3>
+              <div class="node">
+                <strong>会话与本地文件</strong><small>私有原文、个人索引</small>
+              </div>
+              <div class="node"><strong>私人草稿</strong><small>核对摘要、用途与受众</small></div>
+              <div class="node quiet"><strong>同事的工作台</strong><small>无权代答</small></div>
+            </section>
+
+            <div class="branch release stop">
+              <span>仅存本机</span>
+              <svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+                <path class="rail" vector-effect="non-scaling-stroke" d="M 0 8 H 39 M 61 8 H 100" />
+                <path vector-effect="non-scaling-stroke" d="M 45 3 L 55 13 M 45 13 L 55 3" />
+              </svg>
+            </div>
+
+            <div class="branch response stop reverse">
+              <span>不可检索</span>
+              <svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+                <path class="rail" vector-effect="non-scaling-stroke" d="M 0 8 H 39 M 61 8 H 100" />
+                <path vector-effect="non-scaling-stroke" d="M 45 3 L 55 13 M 45 13 L 55 3" />
+              </svg>
+            </div>
+            <section class="stage service">
+              <h3>公司协作服务 <small>拟新增</small></h3>
+              <div class="node">
+                <strong>身份与项目权限</strong><small>组织策略与成员关系</small>
+              </div>
+              <div class="node quiet"><strong>授权资产库</strong><small>未发布</small></div>
+              <div class="node quiet">
+                <strong>常驻协作分身</strong><small>当前材料不可用</small>
+              </div>
+            </section>
+
+            <div class="branch external stop">
+              <span>不发起</span>
+              <svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+                <path class="rail" vector-effect="non-scaling-stroke" d="M 0 8 H 39 M 61 8 H 100" />
+                <path vector-effect="non-scaling-stroke" d="M 45 3 L 55 13 M 45 13 L 55 3" />
+              </svg>
+            </div>
+            <section class="stage cloud">
+              <h3>云效联动 <small>待接入</small></h3>
+              <div class="node quiet"><strong>关联工作项</strong><small>核对目标与版本</small></div>
+              <div class="node quiet">
+                <strong>负责人确认</strong><small>限定本次动作与正文</small>
+              </div>
+              <div class="node quiet"><strong>评论与回执</strong><small>工作项不变</small></div>
+            </section>
+          </div>
+          <div class="summary">
+            <b>核对重点</b
+            ><span>读到原文不等于可以送给外部模型。先判断处理去向，再决定是否调用。</span>
+          </div>
+          <details class="more">
+            <summary>查看各端的数据变化</summary>
+            <p><b>本机</b>选中退款讨论中的一条消息，在本机提炼经验。</p>
+            <p><b>公司</b>公司侧收不到草稿，其他分身也不能检索。</p>
+            <p><b>云效</b>工作项没有发生变化。</p>
+          </details>
+        </section>
+        <section class="scenario" id="case1" aria-label="授权代答">
+          <div class="maphead">
+            <h2>授权代答</h2>
+            <span class="verdict active">项目内可答复</span>
+            <div class="legend"><span>允许传递</span><span>未传递</span></div>
+          </div>
+          <div class="diagram">
+            <section class="stage devices">
+              <h3>个人设备 <small>桌面基础已有</small></h3>
+              <div class="node">
+                <strong>会话与本地文件</strong><small>私有原文、个人索引</small>
+              </div>
+              <div class="node">
+                <strong>本人审核发布</strong><small>核对摘要、用途与受众</small>
+              </div>
+              <div class="node"><strong>同事的工作台</strong><small>展示依据与版本</small></div>
+            </section>
+
+            <div class="branch release pass">
+              <span>获准摘要</span>
+              <svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+                <path class="rail" vector-effect="non-scaling-stroke" d="M 0 8 H 96" />
+                <path vector-effect="non-scaling-stroke" d="M 91 3 L 98 8 L 91 13" />
+              </svg>
+            </div>
+
+            <div class="branch response pass reverse">
+              <span>按权限答复</span>
+              <svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+                <path class="rail" vector-effect="non-scaling-stroke" d="M 0 8 H 96" />
+                <path vector-effect="non-scaling-stroke" d="M 91 3 L 98 8 L 91 13" />
+              </svg>
+            </div>
+            <section class="stage service">
+              <h3>公司协作服务 <small>拟新增</small></h3>
+              <div class="node">
+                <strong>身份与项目权限</strong><small>组织策略与成员关系</small>
+              </div>
+              <div class="node"><strong>授权资产库</strong><small>有效版本</small></div>
+              <div class="node">
+                <strong>常驻协作分身</strong><small>个人与岗位分身分别署名</small>
+              </div>
+            </section>
+
+            <div class="branch external stop">
+              <span>不写回</span>
+              <svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+                <path class="rail" vector-effect="non-scaling-stroke" d="M 0 8 H 39 M 61 8 H 100" />
+                <path vector-effect="non-scaling-stroke" d="M 45 3 L 55 13 M 45 13 L 55 3" />
+              </svg>
+            </div>
+            <section class="stage cloud">
+              <h3>云效联动 <small>待接入</small></h3>
+              <div class="node quiet"><strong>关联工作项</strong><small>核对目标与版本</small></div>
+              <div class="node quiet">
+                <strong>负责人确认</strong><small>限定本次动作与正文</small>
+              </div>
+              <div class="node quiet"><strong>评论与回执</strong><small>工作项不变</small></div>
+            </section>
+          </div>
+          <div class="summary">
+            <b>核对重点</b
+            ><span>项目外成员看不到受限标题。每次检索和发出答复前都要核验成员关系与版本。</span>
+          </div>
+          <details class="more">
+            <summary>查看各端的数据变化</summary>
+            <p><b>本机</b>作者确认摘要和支付项目的受众，原始会话留在本机。</p>
+            <p><b>公司</b>原作者关机后，项目成员可以查到有效版本及获准展示的依据。</p>
+            <p><b>云效</b>答复保留为协作建议，未写入项目记录。</p>
+          </details>
+        </section>
+        <section class="scenario" id="case2" aria-label="撤回授权">
+          <div class="maphead">
+            <h2>撤回授权</h2>
+            <span class="verdict warn">新访问已停止</span>
+            <div class="legend"><span>允许传递</span><span>未传递</span></div>
+          </div>
+          <div class="diagram">
+            <section class="stage devices">
+              <h3>个人设备 <small>桌面基础已有</small></h3>
+              <div class="node">
+                <strong>会话与本地文件</strong><small>私有原文、个人索引</small>
+              </div>
+              <div class="node"><strong>作者撤回</strong><small>服务确认后生效</small></div>
+              <div class="node quiet"><strong>同事的工作台</strong><small>旧引用不可用</small></div>
+            </section>
+
+            <div class="branch release pass">
+              <span>撤回通知</span>
+              <svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+                <path class="rail" vector-effect="non-scaling-stroke" d="M 0 8 H 96" />
+                <path vector-effect="non-scaling-stroke" d="M 91 3 L 98 8 L 91 13" />
+              </svg>
+            </div>
+
+            <div class="branch response stop reverse">
+              <span>拒绝答复</span>
+              <svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+                <path class="rail" vector-effect="non-scaling-stroke" d="M 0 8 H 39 M 61 8 H 100" />
+                <path vector-effect="non-scaling-stroke" d="M 45 3 L 55 13 M 45 13 L 55 3" />
+              </svg>
+            </div>
+            <section class="stage service">
+              <h3>公司协作服务 <small>拟新增</small></h3>
+              <div class="node">
+                <strong>身份与项目权限</strong><small>组织策略与成员关系</small>
+              </div>
+              <div class="node quiet"><strong>授权资产库</strong><small>版本失效</small></div>
+              <div class="node quiet">
+                <strong>常驻协作分身</strong><small>当前材料不可用</small>
+              </div>
+            </section>
+
+            <div class="branch external stop">
+              <span>暂停写回</span>
+              <svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+                <path class="rail" vector-effect="non-scaling-stroke" d="M 0 8 H 39 M 61 8 H 100" />
+                <path vector-effect="non-scaling-stroke" d="M 45 3 L 55 13 M 45 13 L 55 3" />
+              </svg>
+            </div>
+            <section class="stage cloud">
+              <h3>云效联动 <small>待接入</small></h3>
+              <div class="node quiet"><strong>关联工作项</strong><small>核对目标与版本</small></div>
+              <div class="node quiet">
+                <strong>负责人确认</strong><small>限定本次动作与正文</small>
+              </div>
+              <div class="node quiet"><strong>评论与回执</strong><small>已发副本需更正</small></div>
+            </section>
+          </div>
+          <div class="summary">
+            <b>核对重点</b
+            ><span>本机断网时只能显示撤回待同步。不能向作者承诺自动收回所有外部副本。</span>
+          </div>
+          <details class="more">
+            <summary>查看各端的数据变化</summary>
+            <p><b>本机</b>作者撤回发布，收到公司服务确认。</p>
+            <p><b>公司</b>拒绝新检索，阻止排队答复，按版本清理关联索引与缓存。</p>
+            <p><b>云效</b>已经发出的副本须保留去向，必要时由负责人更正。</p>
+          </details>
+        </section>
+        <section class="scenario" id="case3" aria-label="云效写回">
+          <div class="maphead">
+            <h2>云效写回</h2>
+            <span class="verdict active">仅写入已确认评论</span>
+            <div class="legend"><span>允许传递</span><span>未传递</span></div>
+          </div>
+          <div class="diagram">
+            <section class="stage devices">
+              <h3>个人设备 <small>桌面基础已有</small></h3>
+              <div class="node">
+                <strong>会话与本地文件</strong><small>私有原文、个人索引</small>
+              </div>
+              <div class="node">
+                <strong>本人审核发布</strong><small>核对摘要、用途与受众</small>
+              </div>
+              <div class="node"><strong>同事的工作台</strong><small>展示依据与版本</small></div>
+            </section>
+
+            <div class="branch release pass">
+              <span>获准摘要</span>
+              <svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+                <path class="rail" vector-effect="non-scaling-stroke" d="M 0 8 H 96" />
+                <path vector-effect="non-scaling-stroke" d="M 91 3 L 98 8 L 91 13" />
+              </svg>
+            </div>
+
+            <div class="branch response pass reverse">
+              <span>按权限答复</span>
+              <svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+                <path class="rail" vector-effect="non-scaling-stroke" d="M 0 8 H 96" />
+                <path vector-effect="non-scaling-stroke" d="M 91 3 L 98 8 L 91 13" />
+              </svg>
+            </div>
+            <section class="stage service">
+              <h3>公司协作服务 <small>拟新增</small></h3>
+              <div class="node">
+                <strong>身份与项目权限</strong><small>组织策略与成员关系</small>
+              </div>
+              <div class="node"><strong>授权资产库</strong><small>有效版本</small></div>
+              <div class="node">
+                <strong>常驻协作分身</strong><small>个人与岗位分身分别署名</small>
+              </div>
+            </section>
+
+            <div class="branch external pass">
+              <span>确认后写入</span>
+              <svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+                <path class="rail" vector-effect="non-scaling-stroke" d="M 0 8 H 96" />
+                <path vector-effect="non-scaling-stroke" d="M 91 3 L 98 8 L 91 13" />
+              </svg>
+            </div>
+            <section class="stage cloud">
+              <h3>云效联动 <small>待接入</small></h3>
+              <div class="node"><strong>关联工作项</strong><small>核对目标与版本</small></div>
+              <div class="node"><strong>负责人确认</strong><small>限定本次动作与正文</small></div>
+              <div class="node"><strong>评论与回执</strong><small>核对写回结果</small></div>
+            </section>
+          </div>
+          <div class="summary">
+            <b>核对重点</b
+            ><span>允许评论不能推导出修改状态、合并代码或生产发布的权限。此处只模拟写回。</span>
+          </div>
+          <details class="more">
+            <summary>查看各端的数据变化</summary>
+            <p><b>本机</b>作者授权的版本仍然有效，评审人检查选中意见。</p>
+            <p><b>公司</b>核验负责人身份、目标版本和最终正文。只允许本次已批准的动作。</p>
+            <p><b>云效</b>仅写入指定评论。结果不明确时先查回执，不重复提交。</p>
+          </details>
+        </section>
+      </div>
+      <p class="note">
+        场景仅供演示。私人会话和凭据不随摘要发布。允许读取资料、交给模型处理、向他人答复和对外写入需要分别授权。
+      </p>
+    </main>
+  </body>
+</html>

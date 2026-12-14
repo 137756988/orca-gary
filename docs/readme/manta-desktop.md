@@ -17,3 +17,7 @@ The context ring keeps its usual window percentage. A nearby label shows the sha
 Output and reasoning tokens do not enter the fraction. A measured zero displays as 0%. Missing or inconsistent counts and context-only estimates have no cache label. A result needs a usable context reading to appear in the composer. A context refresh after an assistant response preserves the matching breakdown. The composer does not infer per-request measurements from session totals or CLI text.
 
 To compare Codex models over time, open **Settings → Stats & usage → Usage Analytics → Codex**. The cached input card and model breakdown use the total recorded cached input divided by total input in the selected range and scope. Historical logs may use zero for missing cache fields, so an aggregate with no recorded reads omits the percentage. The existing tracking opt-in and filters are unchanged. These percentages measure tokens, not the number of requests or cost savings.
+
+## Team collaboration proposal
+
+The [offline architecture diagram](./manta/README.md) illustrates a proposed sharing workflow with private drafts, approved summaries, revocation and human-confirmed feedback. It uses sample data and runs entirely in a browser.
