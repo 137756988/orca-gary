@@ -20,4 +20,4 @@ To compare Codex models over time, open **Settings → Stats & usage → Usage A
 
 ## Team collaboration proposal
 
-The [offline architecture diagram](./manta/README.md) illustrates a proposed sharing workflow with private drafts, approved summaries, revocation and human-confirmed feedback. It uses sample data and runs entirely in a browser.
+The [interactive workbench](./manta/workbench.html) lets you search sample conversations, review a change and export feedback. The [architecture diagram](./manta/architecture.html) shows how sharing, revocation and human approval affect each participant. Each HTML file runs offline on its own. The workbench needs JavaScript for interaction. See the [previews and download instructions](./manta/README.md).
